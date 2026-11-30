@@ -3777,12 +3777,13 @@ const aiKey = s => String(s || "").toLowerCase().replace(/[0-9*#_.,'"()\/\\|:;!?
 const aiClean = v => String(v || "").replace(/[<>"'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
 let aiMerch = {}; try { aiMerch = JSON.parse(localStorage.getItem("aiMerch") || "{}") || {}; } catch (e) {}
 const normMerchant = raw => " " + String(raw || "").toLowerCase().replace(/[׳'`"]/g, "").replace(/\s+/g, " ").trim() + " ";
-function recognizeMerchant(raw, noRule) {
+function recognizeMerchant(raw, noRule) { const r = recognizeMerchant0(raw, noRule); if (r && r.cat && !CATS.includes(r.cat)) return Object.assign({}, r, { cat: fitCat(r.cat, raw) }); return r; }
+function recognizeMerchant0(raw, noRule) {
   const key = String(raw || "").trim();
   if (!key) return null;
   // what the viewer chose for this business is its category only. A description written on one payment
   // ("תרופות לאמא") stays on that payment, and the next one gets the business's own name
-  if (!noRule && merchantRules[key] && merchantRules[key].cat) { const own = recognizeMerchant(key, true); return { name: (own && own.name) || tidyMerchant(key), cat: merchantRules[key].cat }; }
+  if (!noRule && merchantRules[key] && merchantRules[key].cat) { const own = recognizeMerchant0(key, true); return { name: (own && own.name) || tidyMerchant(key), cat: merchantRules[key].cat }; }
   const n = normMerchant(key);
   // long names match anywhere; short ones only at the start of a word ("fox" must not match "firefox")
   for (const [word, name, cat] of MERCHANTS) if (word.trim().length >= 5 ? n.includes(word) : n.includes(" " + word)) return { name, cat };
@@ -3794,6 +3795,20 @@ function recognizeMerchant(raw, noRule) {
   if (t) return { name: hasHebrew(key) ? tidyMerchant(key) : t.name, cat: t.cat, kind: true };
   return null;
 }
+/* a guess must land on a category the viewer really has. The built-in rules still say "קניות" or "הוצאות שוטפות"
+   after the viewer has split or renamed them: then the category this same business got before wins, then a category
+   named like the kind of place ("אלקטרוניקה"), then a plain rename; otherwise it stays unsorted and is asked about */
+const CAT_ALIAS = { "הוצאות שוטפות": ["חשבונות הבית"], "חשבונות הבית": ["הוצאות שוטפות"], "טיפוח ופארם": ["בריאות וטיפוח", "פארם"], "בריאות וטיפוח": ["טיפוח ופארם", "פארם"],
+  "תחבורה ודלק": ["תחבורה", "דלק", "רכב"], "אוכל ושתיה": ["אוכל בחוץ", "מסעדות"], "שופינג": ["ביגוד"], "מנוי חודשי": ["מנויים"], "מנויים": ["מנוי חודשי"] };
+function fitCat(cat, raw) {
+  if (!cat || CATS.includes(cat) || cat === "לא מסווג" || cat === "הכנסה" || cat === "משכורת") return cat;
+  const key = String(raw || "").trim();
+  if (key) { const n = new Map(); (data.apple || []).forEach(v => { const c = String(v[4] || "").trim(); if (String(v[2] || "").trim() === key && CATS.includes(c)) n.set(c, (n.get(c) || 0) + 1); });
+    const best = [...n].sort((a, b) => b[1] - a[1])[0]; if (best) return best[0]; }
+  const t = key && businessType(key); if (t && CATS.includes(t.name)) return t.name;
+  for (const c of CAT_ALIAS[cat] || []) if (CATS.includes(c)) return c;
+  return "";
+}
 // "M YOHANANOF SONS LTD" → "M Yohananof Sons" when nothing else is known
 function tidyMerchant(raw) {
   let s = String(raw || "").replace(/\b(ltd|ltd\.|limited|inc|inc\.|co\.|llc|bm)\b/gi, "").replace(/בע"?מ/g, "").replace(/\s{2,}/g, " ").trim();
@@ -3801,7 +3816,8 @@ function tidyMerchant(raw) {
   return s || String(raw || "");
 }
 
-function guessCategory(text, issuerCat) {
+function guessCategory(text, issuerCat) { const c = guessCategory0(text, issuerCat); return fitCat(c, text) || "לא מסווג"; }
+function guessCategory0(text, issuerCat) {
   if (issuerCat && (SHEET_CATS.has(issuerCat.trim()) || CATS.includes(issuerCat.trim()))) return issuerCat.trim();
   const low = (text || "").toLowerCase() + " ";
   for (const [cat, words] of CATEGORY_RULES) if (words.some(w => low.includes(w))) return cat;
@@ -4025,6 +4041,8 @@ function build() {
       const hit = recognizeMerchant(v[2]);
       if (hit) { name = hit.name || name; if (hit.cat && (merchantRules[(v[2] || "").trim()] || cat === "לא מסווג" || !cat)) cat = hit.cat; }
       else name = tidyMerchant(name);
+      // a category written with the payment that this account no longer has
+      if (cat && cat !== "לא מסווג" && type === "הוצאה" && !CATS.includes(cat)) cat = fitCat(cat, v[2]) || "לא מסווג";
     }
     const pi = parseInst(name);
     const base = {
@@ -11886,7 +11904,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261128193414";
+const BUILD_ID = "20261130184418";
 let updToast = null;
 async function checkUpdate() {
   try {

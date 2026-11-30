@@ -83,9 +83,22 @@ Deno.serve(async req => {
       const own = rules.find(r => Array.isArray(r) && String(r[11] || "").trim().toLowerCase() === low && String(r[13] || "").trim());
       if (own) cat = String(own[13]).trim();
       else {
-        const key = low.replace(/[0-9*#_.,'"()\/\\|:;!?+\-]+/g, " ").replace(/\s+/g, " ").trim();
-        const { data: hit } = key ? await sb.from("merchant_cache").select("cat").eq("raw_key", key).maybeSingle() : { data: null };
-        if (hit && hit.cat) cat = String(hit.cat);
+        // the person's own categories (column A of their settings): a guess must be one of them
+        const mine = new Set(rules.map(r => Array.isArray(r) ? String(r[0] || "").trim() : "").filter(Boolean));
+        if (mine.size < 3) { // no categories kept here (a linked sheet): the ones their recent payments use
+          const { data: recent } = await sb.from("tx").select("vals").eq("user_id", prof.id).order("created_at", { ascending: false }).limit(400);
+          (recent || []).forEach(r => { const c = String(((r as { vals?: unknown[] }).vals || [])[4] || "").trim(); if (c) mine.add(c); }); }
+        const ok = (c: string) => !!c && c !== "לא מסווג" && c !== "הכנסה" && (mine.size < 3 || mine.has(c));
+        // what this same business got before in their own payments
+        const { data: before } = await sb.from("tx").select("vals").eq("user_id", prof.id).eq("vals->>2", m).order("created_at", { ascending: false }).limit(20);
+        const prev = (before || []).map(r => String(((r as { vals?: unknown[] }).vals || [])[4] || "").trim()).find(ok);
+        if (prev) cat = prev;
+        else {
+          // the shared guess, only when this person has such a category (it may say "קניות" after they split it up)
+          const key = low.replace(/[0-9*#_.,'"()\/\\|:;!?+\-]+/g, " ").replace(/\s+/g, " ").trim();
+          const { data: hit } = key ? await sb.from("merchant_cache").select("cat").eq("raw_key", key).maybeSingle() : { data: null };
+          if (hit && ok(String(hit.cat || "").trim())) cat = String(hit.cat).trim();
+        }
       }
     }
     if (!cat) cat = "לא מסווג";
