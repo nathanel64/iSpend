@@ -1267,6 +1267,7 @@ body.dragging .day-grp { transition: background .2s, box-shadow .2s; border-radi
 .dp-d { border: 0; background: none; height: 34px; border-radius: 10px; font-size: .86rem; color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
 .dp-d:hover { background: var(--brand-soft); }
 .dp-d.out { color: var(--muted); opacity: .55; }
+.dp-d:disabled { opacity: .25; cursor: default; text-decoration: line-through; } .dp-d:disabled:hover { background: none; }
 .dp-d.today { box-shadow: inset 0 0 0 1.5px var(--brand); }
 .dp-d.sel { background: var(--brand); color: var(--brand-ink); font-weight: 700; }
 .dp-foot { display: flex; justify-content: space-between; margin-top: 6px; }
@@ -3978,6 +3979,10 @@ let instPlans = [];
 const txKey = t => t.del ? t.del.key + ":" + t.del.index + (t.gen > 1 ? ":" + t.gen : "") : "";
 function shift(n) { view.m += n; while (view.m < 0) { view.m += 12; view.y--; } while (view.m > 11) { view.m -= 12; view.y++; } }
 function period(y, m) { return { start: new Date(y, m, startDay), end: new Date(y, m + 1, startDay - 1) }; }
+/* by hand, money goes in up to the last day of the month that is on now (the billing month), never into the next one.
+   A row that is already further on (a payment plan, a bank row) can still be edited as long as its date is not moved later */
+const addMaxDate = () => { const i = mIdxOf(new Date()); return iso(period(Math.floor(i / 12), i % 12).end); };
+const addCapFor = t => { const mx = addMaxDate(); return t && t.date && iso(t.date) > mx ? "" : mx; };
 
 /* ---------- merge sources ---------- */
 function build() {
@@ -7319,7 +7324,8 @@ function openAdd() {
   $("addCard").value = defaultCard();
   $("addAmount").value = ""; $("addDesc").value = ""; $("addMsg").textContent = "";
   // the date when the form opens; while looking at another month, a date inside that month
-  { const { start, end } = period(view.y, view.m), t0 = new Date(); $("addDate").value = iso(t0 < start ? start : t0 > end ? end : t0); }
+  { const { start, end } = period(view.y, view.m), t0 = new Date(); $("addDate").value = iso(t0 < start ? start : t0 > end ? end : t0);
+    const mx = addMaxDate(); $("addDate").max = mx; if ($("addDate").value > mx) $("addDate").value = mx; }
   // adding a few in a row: the date of the last one is kept while the site stays open, so a whole day or month is quick to fill
   { let last = null; try { last = JSON.parse(sessionStorage.getItem("lastAddDate") || "null"); } catch (e) {}
     const fresh = last && Date.now() - last.at < 3 * 3600 * 1000 && /^\d{4}-\d{2}-\d{2}$/.test(last.d);
@@ -7398,7 +7404,8 @@ try { localStorage.removeItem("lastAddDate"); } catch (e) {}
     for (let i = 0; i < 42; i++) {
       const d = new Date(vy, vm, 1 - lead + i), k = iso(d);
       if (i >= 35 && d.getMonth() !== vm) break;
-      h += '<button type="button" class="dp-d' + (d.getMonth() !== vm ? " out" : "") + (k === td ? " today" : "") + (k === sel ? " sel" : "") + '" data-d="' + k + '">' + d.getDate() + "</button>";
+      const off = inp.max && k > inp.max;
+      h += '<button type="button" class="dp-d' + (d.getMonth() !== vm ? " out" : "") + (k === td ? " today" : "") + (k === sel ? " sel" : "") + '" data-d="' + k + '"' + (off ? " disabled" : "") + '>' + d.getDate() + "</button>";
     }
     h += '</div><div class="dp-foot"><button type="button" data-today>היום</button><button type="button" data-close>סגירה</button></div>';
     box.innerHTML = h;
@@ -7429,7 +7436,9 @@ try { localStorage.removeItem("lastAddDate"); } catch (e) {}
   document.addEventListener("scroll", () => { if (!box.hidden) place(); }, true);
 })();
 $("dateReset").onclick = () => { $("addDate").value = iso(new Date()); $("dateReset").hidden = true; try { sessionStorage.removeItem("lastAddDate"); } catch (e) {} };
-$("addDate").addEventListener("change", () => { $("dateReset").hidden = $("addDate").value === iso(new Date()); });
+$("addDate").addEventListener("change", () => { $("dateReset").hidden = $("addDate").value === iso(new Date());
+  // a phone picker may still let a later day through: say so at once, the save then stops it too
+  const mx = $("addDate").max; $("addMsg").textContent = mx && $("addDate").value > mx ? `אפשר להוסיף רק עד ${dd(parseDate(mx))}, סוף החודש הנוכחי.` : ($("addMsg").textContent.startsWith("אפשר להוסיף רק עד") ? "" : $("addMsg").textContent); });
 function closeAdd() { if (window.datePickerClose) datePickerClose(); $("sheetBg").hidden = true; editTx = null; stopVoice(); $("voiceBox").hidden = true; }
 function openEdit(t) {
   openAdd();
@@ -7449,6 +7458,7 @@ function openEdit(t) {
   $("addInst").value = String(src ? Math.max(1, parseInt(src[8], 10) || 1) : 1);
   // a purchase in payments is edited as the whole purchase: full price and the first payment's date
   $("addAmount").value = t.gen ? t.total : t.parts && t.splitTotal != null ? t.splitTotal : (t.fullAmount != null ? t.fullAmount : t.amount); $("addDesc").value = t.merchant; $("addDate").value = iso(t.gen ? parseDate(src[0]) : t.date); $("dateReset").hidden = true;
+  $("addDate").max = addCapFor(t);
   instShown();
   $("addSave").textContent = "שמירת שינויים";
 }
@@ -7897,6 +7907,9 @@ $("addForm").addEventListener("submit", async e => {
   if (amount <= 0) { $("addMsg").textContent = "הזינו סכום גדול מאפס."; $("addAmount").focus(); return; }
   if (!desc) { $("addMsg").textContent = "הוסיפו תיאור קצר."; $("addDesc").focus(); return; }
   if (!date) { $("addMsg").textContent = "בחרו תאריך."; return; }
+  { const mx = addCapFor(editTx); if (mx && date > mx && !(editTx && iso(editTx.date) === date)) {
+    const m = MONTHS[(mIdxOf(new Date()) % 12 + 12) % 12];
+    $("addMsg").textContent = `אפשר להוסיף רק עד ${dd(parseDate(mx))}, סוף החודש של ${m}. החודש הבא נפתח ב-${dd(new Date(parseDate(mx).getTime() + 864e5))}.`; return; } }
   if (!mcp) { $("addMsg").textContent = "אפשר להוסיף רק כשהעמוד פתוח ב-claude.ai."; return; }
   if (editTx && (editTx.del.key === "apple" || editTx.del.key === "bank")) {
     // no waiting: the change shows at once, the window closes, and it is written in the background (with "ביטול" for a few seconds)
@@ -11544,7 +11557,7 @@ const TOUR = [
   { t: "#quickChips", demo: tourAddDemo, opt: true, h: "מהאחרונים", b: "הוצאות שחוזרות על עצמן? לחיצה אחת ממלאת את כל הפרטים מהפעם הקודמת." },
   { t: "#addForm .field:has(#addDesc)", demo: tourAddDemo2, h: "תיאור, והקטגוריה לבד", b: "כותבים מה קניתם או איפה, והקטגוריה נבחרת לבד. שמות שכבר רשמתם מוצעים תוך כדי הקלדה." },
   { t: "#pk", demo: tourAddDemo2, h: "בלחיצה, בלי רשימות", b: "קטגוריה, כרטיס ותאריך בלחיצה אחת. השורה למטה מסכמת בדיוק מה יישמר." },
-  { t: "#pkDays", demo: tourAddDemo2, h: "מתי, ועוד", b: "היום, אתמול או שלשום בלחיצה, ו״📅 תאריך אחר״ פותח לוח שנה. בהוצאה קבועה, כמו מנוי או ביטוח, אפשר להדליק ״הוספה אוטומטית״, והיא תיכנס ביום הראשון של כל חודש חדש. זה עובד גם על כסף שחוזר כל חודש, כמו חברים שמשלמים את החלק שלהם במנוי. השמירה מיידית, ויש ״ביטול״ לכמה שניות אם טעיתם. אם אותו סכום כבר נרשם באותו יום, בהוצאה או בכסף שנכנס, תופיע הערה ״אולי זו כבר נכנסה?״." },
+  { t: "#pkDays", demo: tourAddDemo2, h: "מתי, ועוד", b: "היום, אתמול או שלשום בלחיצה, ו״📅 תאריך אחר״ פותח לוח שנה (עד סוף החודש הנוכחי, לא לחודש הבא). בהוצאה קבועה, כמו מנוי או ביטוח, אפשר להדליק ״הוספה אוטומטית״, והיא תיכנס ביום הראשון של כל חודש חדש. זה עובד גם על כסף שחוזר כל חודש, כמו חברים שמשלמים את החלק שלהם במנוי. השמירה מיידית, ויש ״ביטול״ לכמה שניות אם טעיתם. אם אותו סכום כבר נרשם באותו יום, בהוצאה או בכסף שנכנס, תופיע הערה ״אולי זו כבר נכנסה?״." },
   { t: "#xMore", demo: tourAddDemo2, opt: true, h: "תשלומים, פיצול ומי חייב לי", b: "בשורה ״עוד״: 💳 קנייה בתשלומים, ✂️ פיצול לכמה קטגוריות (למשל ₪100 סופר ו-₪50 פארם, וגם כסף שנכנס), ו-👥 מי חייב לי כששילמתם גם על חברים. אפשר לפצל גם קנייה בתשלומים (כל תשלום מתחלק באותו יחס), ולסמן מי חייב לי גם על קנייה מפוצלת או בתשלומים (על המחיר המלא). אפשר כבר בהוספה, או אחר כך בעריכה." },
   { t: "#micBtn", demo: tourAddDemo, h: "הוספה בקול 🎙️", b: "אומרים במשפט אחד: ״45 שקל שווארמה במקס״, והסכום, העסק והכרטיס מתמלאים לבד." },
   { t: "#scanBtn", opt: true, demo: tourAddDemo, h: "צילום קבלה 📷", b: "מצלמים קבלה, והעסק, הסכום, התאריך והקטגוריה מתמלאים לבד. בודקים ושומרים." },
@@ -11910,7 +11923,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261201191556";
+const BUILD_ID = "20261201193843";
 let updToast = null;
 async function checkUpdate() {
   try {
