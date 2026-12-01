@@ -10784,22 +10784,26 @@ function openOweList() {
     const live = oweLive(), lost = oweList.filter(it => !oweLinked.has(it.k));
     live.forEach(it => it.ppl.forEach((x, i) => { const k = x.n.trim(); if (!by.has(k)) by.set(k, { n: k, open: [], done: [] }); by.get(k)[x.paid ? "done" : "open"].push({ it, x, i }); }));
     const people = [...by.values()].map(p => ({ ...p, sum: p.open.reduce((s, o) => s + o.x.a, 0) })).sort((a, b) => b.sum - a.sum);
-    const open = people.filter(p => p.sum > 0), done = people.filter(p => !p.sum), tot = open.reduce((s, p) => s + p.sum, 0);
+    const done = people.filter(p => !p.sum);
+    // each debt on its own card, even when the same person owes for a few things (newest purchase first)
+    const open = people.flatMap(p => p.open.filter(o => o.x.a > 0).map(o => ({ id: o.it.k + "|" + o.i, n: p.n, o, sum: o.x.a, open: [o] })))
+      .sort((a, b) => String(b.o.it.d || "").localeCompare(String(a.o.it.d || "")) || a.n.localeCompare(b.n));
+    const tot = open.reduce((s, p) => s + p.sum, 0), nPpl = new Set(open.map(p => p.n)).size;
     const col = n => `hsl(${[...n].reduce((h, c) => h * 31 + c.charCodeAt(0) >>> 0, 7) % 360} 62% 52%)`;
     bg.innerHTML = `<div class="jar-sh" role="dialog" aria-modal="true" aria-label="מי חייב לי">
       <span class="grab" aria-hidden="true"></span>
-      <div class="hd"><div><b>👥 מי חייב לי</b><br><span>${open.length ? `${open.length} ${open.length === 1 ? "אדם" : "אנשים"}` : "אף אחד, הכול הוחזר"}</span></div><button type="button" class="x" aria-label="סגירה">✕</button></div>
-      ${open.length ? `<div class="sp-tot"><span>סה״כ מגיע לך</span><b class="good">${fmt2(tot)}</b></div>` : `<p class="ow-empty">כדי להוסיף: פותחים קנייה ששילמת גם על אחרים, ולוחצים <b>👥 מי חייב לי</b>.</p>`}
+      <div class="hd"><div><b>👥 מי חייב לי</b><br><span>${open.length ? `${open.length === 1 ? "חוב אחד" : open.length + " חובות"} · ${nPpl === 1 ? "אדם אחד" : nPpl + " אנשים"}` : "אף אחד, הכול הוחזר"}</span></div><button type="button" class="x" aria-label="סגירה">✕</button></div>
+      ${open.length ? `<div class="sp-tot"><span>סה״כ מגיע לך</span><b class="good">${fmtA(tot)}</b></div>` : `<p class="ow-empty">כדי להוסיף: פותחים קנייה ששילמת גם על אחרים, ולוחצים <b>👥 מי חייב לי</b>.</p>`}
       <div class="ow-people">${open.map(p => `<div class="ow-p">
-        <div class="ow-ph"><span class="av" style="background:${col(p.n)}">${esc(p.n.slice(0, 1))}</span><span class="nm"><b>${esc(p.n)}</b><small>${p.open.map(o => `${esc(o.it.what)} ${fmt2(o.x.a)}`).join(" · ")}</small></span>${amtFor === p.n ? "" : `<button type="button" class="ow-amt-b num" data-amt="${esc(p.n)}" aria-label="סכום אחר שקיבלת">${fmt2(p.sum)}<i aria-hidden="true">✎</i></button>`}</div>
-        ${amtFor === p.n ? `<label class="ow-amt"><span>כמה קיבלת מ${esc(p.n)}?</span><span class="ow-amt-in"><input type="text" inputmode="decimal" id="owAmt" value="${p.sum}" aria-label="סכום שקיבלת">₪</span></label>` : ""}
-        <div class="ow-acts"><a class="ow-wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(oweMsg(p))}">תזכורת בוואטסאפ</a><button type="button" data-got="${esc(p.n)}">קיבלתי ✓</button></div>
+        <div class="ow-ph"><span class="av" style="background:${col(p.n)}">${esc(p.n.slice(0, 1))}</span><span class="nm"><b>${esc(p.n)}</b><small><bdi>${esc(p.o.it.what)}</bdi>${p.o.it.d ? " · " + dd(new Date(p.o.it.d + "T00:00")) : ""}</small></span>${amtFor === p.id ? "" : `<button type="button" class="ow-amt-b num" data-amt="${esc(p.id)}" aria-label="סכום אחר שקיבלת">${fmtA(p.sum)}<i aria-hidden="true">✎</i></button>`}</div>
+        ${amtFor === p.id ? `<label class="ow-amt"><span>כמה קיבלת מ${esc(p.n)}?</span><span class="ow-amt-in"><input type="text" inputmode="decimal" id="owAmt" value="${p.sum}" aria-label="סכום שקיבלת">₪</span></label>` : ""}
+        <div class="ow-acts"><a class="ow-wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(oweMsg(p))}">תזכורת בוואטסאפ</a><button type="button" data-got="${esc(p.id)}">קיבלתי ✓</button></div>
       </div>`).join("")}</div>
       ${done.length || people.some(p => p.done.length) ? `<button type="button" class="pl-skip" id="owDone">${showDone ? "הסתרת מה שהוחזר" : "מה שכבר הוחזר"}</button>` : ""}
       ${lost.length && dataFresh() ? `<div class="ow-lost"><b>חובות של קניות שכבר לא ברשימה</b><small>הקנייה נמחקה או השתנתה, אז הם לא נספרים</small>${lost.map(it => `<div><span>${esc(it.what)} · ${dd(new Date(it.d + "T00:00"))} · ${it.ppl.map(x => esc(x.n)).join(", ")}</span><button type="button" data-lost="${esc(it.k)}">מחיקה</button></div>`).join("")}</div>` : ""}
       ${(() => { const reps = oweList.filter(it => it.rep); if (!reps.length) return "";
         return `<div class="ow-reps"><b>🔁 חובות קבועים</b>${reps.map(it => `<div><span><bdi>${esc(it.what)}</bdi> · ${esc(it.ppl.map(x => x.n).join(", "))}<small>${it.ppl.length === 1 && it.me !== false && Math.abs(it.ppl[0].a * 2 - it.total) < .02 ? "חצי" : "אותה חלוקה"} · כל חודש</small></span><button type="button" data-repoff="${esc(it.k)}">הפסקה</button></div>`).join("")}</div>`; })()}
-      ${showDone ? `<div class="ow-hist">${live.flatMap(it => it.ppl.filter(x => x.paid).map(x => `<div><span>${esc(x.n)} · ${esc(it.what)}</span><span class="num">${fmt2((r => r ? (r.splitTotal != null ? r.splitTotal : r.amount) : oweGot(x))(x.rx && txAll.find(t => t.rid === x.rx)))} ✓ ${dd(new Date(x.paid + "T00:00"))}</span></div>`)).join("")}</div>` : ""}
+      ${showDone ? `<div class="ow-hist">${live.flatMap(it => it.ppl.filter(x => x.paid).map(x => `<div><span>${esc(x.n)} · ${esc(it.what)}</span><span class="num">${fmtA((r => r ? (r.splitTotal != null ? r.splitTotal : r.amount) : oweGot(x))(x.rx && txAll.find(t => t.rid === x.rx)))} ✓ ${dd(new Date(x.paid + "T00:00"))}</span></div>`)).join("")}</div>` : ""}
     </div>`;
   };
   bg.addEventListener("click", async e => {
@@ -10815,8 +10819,10 @@ function openOweList() {
     if (am) { amtFor = am.dataset.amt; draw(); const i = $("owAmt"); if (i) { i.focus(); i.select(); } return; }
     const g = e.target.closest("[data-got]"); if (!g) return;
     const n = g.dataset.got, before = JSON.stringify(oweList);
-    // what came back goes to their purchases in order; any difference (more or less) sits on the last one
-    const mineOpen = []; oweLive().forEach(it => it.ppl.forEach(x => { if (x.n.trim() === n && !x.paid) mineOpen.push({ it, x }); }));
+    // this one debt only (its purchase key and the person's place in it)
+    const cut = n.lastIndexOf("|"), gk = n.slice(0, cut), gi = +n.slice(cut + 1);
+    const mineOpen = []; oweLive().forEach(it => { if (it.k === gk && it.ppl[gi] && !it.ppl[gi].paid) mineOpen.push({ it, x: it.ppl[gi] }); });
+    if (!mineOpen.length) return;
     let left = null;
     if (amtFor === n && $("owAmt")) { const v = parseAmount($("owAmt").value); if (v === null || v < 0) { toast("מה הסכום שקיבלת?", 2200); return; } left = Math.round(v * 100) / 100; }
     mineOpen.forEach((o, i) => {
@@ -11558,7 +11564,7 @@ const TOUR = [
   { t: '#setMenu [data-g="org"]', view: "admin", h: "סידור", b: "קטגוריות (ליד כל אחת: כמה יצא עליה החודש), תקרה חודשית לכל קטגוריה, ואמצעי התשלום שלכם עם צבע לכל כרטיס. ובסוף כל חודש: ✦ תוכנית מה-AI שמציעה תקרה לכל קטגוריה. ההצעה נשמרת, אפשר לשנות אותה ולהחיל מתי שרוצים. יש שם גם ״אותו עסק?״ לאיחוד שמות של אותו מקום, גם כאלה שבוחרים בעצמכם ונותנים להם שם (ומשם גם לתנועות עצמן, לעריכה), ו״נמחקו לאחרונה״ להחזרת תנועות שנמחקו." },
   { t: '#setMenu [data-g="links"]', view: "admin", opt: true, enter: tourMarkPay, h: "חיבורים", b: "כדי שתשלומי <b>Apple Pay</b> ייכנסו לבד, צריך להגדיר אותו <b>פעם אחת</b> (דקה, עם סרטון הדרכה). כאן גם סיווג עסקים חכם וייבוא מקבצי הבנק." },
   { t: '#setMenu [data-act="look"]', view: "admin", opt: true, h: "צבע וגודל טקסט 🎨", b: "בוחרים צבע ראשי לאתר, וטקסט רגיל, גדול או ענק. נשמר במכשיר הזה." },
-  { t: '#setMenu [data-act="owe"]', view: "admin", opt: true, h: "מי חייב לי 👥", b: "כל מי שחייב לכם במקום אחד: על מה וכמה, תזכורת בוואטסאפ בלחיצה, ו״קיבלתי ✓״ כשהחזיר (נוספת תנועת החזר). על קנייה מפוצלת בוחרים אם חייבים לכם על כולה (ההחזר מתחלק לפי הפיצול) או על חלק אחד. החזיר סכום אחר? לוחצים על הסכום ✎ ומקלידים כמה קיבלתם. שילמתם על מישהו את הכול? בוחרים ״הכול עליהם״. חשבון שמתחלקים בו כל חודש? ״🔁 כל חודש״ רושם את החוב לבד." },
+  { t: '#setMenu [data-act="owe"]', view: "admin", opt: true, h: "מי חייב לי 👥", b: "כל מי שחייב לכם במקום אחד, כל חוב בכרטיס משלו (גם כשזה אותו אדם): על מה וכמה, תזכורת בוואטסאפ בלחיצה, ו״קיבלתי ✓״ כשהחזיר (נוספת תנועת החזר). על קנייה מפוצלת בוחרים אם חייבים לכם על כולה (ההחזר מתחלק לפי הפיצול) או על חלק אחד. החזיר סכום אחר? לוחצים על הסכום ✎ ומקלידים כמה קיבלתם. שילמתם על מישהו את הכול? בוחרים ״הכול עליהם״. חשבון שמתחלקים בו כל חודש? ״🔁 כל חודש״ רושם את החוב לבד." },
   { t: '#setMenu [data-act="arrange"]', view: "admin", opt: true, h: "התאמת מסך הבית 🧩", b: "משנים את סדר הכרטיסים במסך הבית, ומסתירים את מה שלא צריך." },
   { t: '#setMenu [data-act="privacy"]', view: "admin", opt: true, h: "מצב פרטיות 🙈", b: "מטשטש את כל הסכומים באתר, כשמראים את הטלפון למישהו או מצלמים מסך. לחיצה נוספת מחזירה." },
   { t: '#setMenu [data-act="xlsx"]', view: "admin", h: "הורדה לאקסל", b: "כל התנועות והסיכומים בקובץ אקסל אחד, לשמירה או לשיתוף." },
@@ -11904,7 +11910,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261130184418";
+const BUILD_ID = "20261201191556";
 let updToast = null;
 async function checkUpdate() {
   try {
