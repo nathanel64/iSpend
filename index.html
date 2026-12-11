@@ -4233,7 +4233,7 @@ function render() {
     if (tiled) {
       const proj = show ? monthForecast(f, spent, elapsed, days, fixedExpected) : null, pb = proj != null && proj > incomeExpected;
       gt.innerHTML = `<div><small>הוצאת</small><b class="num">${fmt(spent)}</b><em>מתוך <span class="num">${fmt(incomeExpected)}</span></em></div>`
-        + (proj != null ? `<div><small>צפי לסוף החודש</small><b class="num ${pb ? "bad" : "good"}">${pb ? "−" : ""}${fmt(Math.abs(incomeExpected - proj))}</b><em>${pb ? "מינוס בקצב הזה" : "יישארו בקצב הזה"}</em></div>` : "")
+        + (proj != null ? `<div><small>צפי לסוף החודש</small><b class="num ${pb ? "bad" : "good"}">${pb ? ltr(fmt(Math.abs(incomeExpected - proj)) + "−") : fmt(Math.abs(incomeExpected - proj))}</b><em>${pb ? "מינוס בקצב הזה" : "יישארו בקצב הזה"}</em></div>` : "")
         + `<div><small>${daysLeft === 0 ? "היום" : "נשארו"}</small><b>${daysLeft === 0 ? "אחרון" : (daysLeft + 1) + " ימים"}</b><em>${daysLeft === 0 ? "בחודש" : "כולל היום"}</em></div>`;
       gt.style.gridTemplateColumns = `repeat(${gt.children.length}, minmax(0, 1fr))`;
     } else gt.innerHTML = "";
@@ -11966,7 +11966,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261208190135";
+const BUILD_ID = "20261211162520";
 let updToast = null;
 async function checkUpdate() {
   try {
