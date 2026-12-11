@@ -4233,7 +4233,7 @@ function render() {
     if (tiled) {
       const proj = show ? monthForecast(f, spent, elapsed, days, fixedExpected) : null, pb = proj != null && proj > incomeExpected;
       gt.innerHTML = `<div><small>הוצאת</small><b class="num">${fmt(spent)}</b><em>מתוך <span class="num">${fmt(incomeExpected)}</span></em></div>`
-        + (proj != null ? `<div><small>צפי לסוף החודש</small><b class="num ${pb ? "bad" : "good"}">${pb ? ltr(fmt(Math.abs(incomeExpected - proj)) + "−") : fmt(Math.abs(incomeExpected - proj))}</b><em>${pb ? "מינוס בקצב הזה" : "יישארו בקצב הזה"}</em></div>` : "")
+        + (proj != null ? `<div><small>צפי לסוף החודש</small><b class="num ${pb ? "bad" : "good"}">${pb ? ltr("−" + fmt(Math.abs(incomeExpected - proj))) : fmt(Math.abs(incomeExpected - proj))}</b><em>${pb ? "מינוס בקצב הזה" : "יישארו בקצב הזה"}</em></div>` : "")
         + `<div><small>${daysLeft === 0 ? "היום" : "נשארו"}</small><b>${daysLeft === 0 ? "אחרון" : (daysLeft + 1) + " ימים"}</b><em>${daysLeft === 0 ? "בחודש" : "כולל היום"}</em></div>`;
       gt.style.gridTemplateColumns = `repeat(${gt.children.length}, minmax(0, 1fr))`;
     } else gt.innerHTML = "";
@@ -4924,7 +4924,7 @@ function renderToday(f, income, fixedExpected, isCurrent, daysLeft) {
   jarCtx = { perDay, left, spentToday, base, days, tomorrow: days > 1 ? (pool - spentToday) / (days - 1) : 0, items: f.spend.filter(t => iso(t.date) === iso(today)) };
   box.innerHTML = `<span class="td-ic jar">${jarSvg(r, 9, poured)}</span><div><div class="td-k">${k === "אפשר להוציא היום" ? "נשאר בצנצנת להיום" : k}</div><div class="td-v num" id="todayVal"></div></div><div class="td-side num">${side}</div>`;
   box.setAttribute("role", "button"); box.tabIndex = 0; box.setAttribute("aria-label", "פתיחת הצנצנת היומית");
-  $("mbToday").innerHTML = left >= 0 ? `היום: <b>${fmt(left)}</b>` : `היום: <b style="color:var(--bad)">−${fmt(-left)}</b>`;
+  $("mbToday").innerHTML = left >= 0 ? `היום: <b>${fmt(left)}</b>` : `היום: <b style="color:var(--bad)">${ltr("−" + fmt(-left))}</b>`;
   const tv = $("todayVal"); tv.dataset.v = box.dataset.v || 0; countTo(tv, pool <= 0 ? pool : left >= 0 ? left : -left, fmt); box.dataset.v = tv.dataset.v;
   box.hidden = false;
   // the sand settles from where it was to where it is now
@@ -7700,7 +7700,7 @@ function openPayslip() {
     stamp: left < 0 ? "במינוס" : c.isCurrent ? "בתוקף" : "סגור", neg: left < 0, lines: L, totalT: left < 0 ? "חסר" : "נשאר לך", total: Math.abs(left),
     notes: [c.goal ? `יעד החיסכון: ${fmt(c.goal)} · ${left >= c.goal ? "בדרך ליעד ✓" : "חסרים " + fmt(c.goal - left) + " ליעד"}` : "", c.isCurrent ? "התלוש מתעדכן עם כל הוצאה עד סוף החודש" : "סיכום סופי של החודש"].filter(Boolean)
   };
-  const money = (v, cls) => cls === "minus" ? "−" + fmt(Math.abs(v)) : fmt(v);
+  const money = (v, cls) => cls === "minus" ? ltr("−" + fmt(Math.abs(v))) : fmt(v);
   const html = L.map(l => l.k === "rule" ? `<hr class="pp-rule">` : l.k === "main"
     ? `<div class="pp-row ${l.c}"><span>${esc(l.t)}</span><i></i><b class="num">${money(l.v, l.c)}</b></div>`
     : `<div class="pp-row sub"><span>${esc(l.t)}</span><i></i><span class="num">${fmt(l.v)}</span></div>`).join("");
@@ -11273,10 +11273,10 @@ function renderBank() {
   side.innerHTML = `<button type="button" class="bk-upd" id="bkUpd">עדכון · ${ago}</button>`;
   const lbl = e => e.kind === "card" ? `💳 חיוב האשראי${e.open ? " <small>עד עכשיו</small>" : ""}` : `💰 משכורת${e.est ? " <small>(ממוצע)</small>" : ""}`;
   const neg = f.future.find(e => e.after < 0);
-  body.innerHTML = `<div class="bk-now"><span>יש בחשבון, לפי החישוב</span><b class="num ${f.now < 0 ? "bad" : ""}">${f.now < 0 ? "−" : ""}${fmt2(Math.abs(f.now))}</b></div>
+  body.innerHTML = `<div class="bk-now"><span>יש בחשבון, לפי החישוב</span><b class="num ${f.now < 0 ? "bad" : ""}">${ltr((f.now < 0 ? "−" : "") + fmt2(Math.abs(f.now)))}</b></div>
     ${bankHow(f)}
     ${f.future.length ? bankChart(f) : ""}
-    <div class="bk-rows">${f.future.map(e => `<div class="bk-row"><span class="d">${dd(e.d)}</span><span class="w">${lbl(e)}</span><span class="v"><b class="num ${e.a < 0 ? "" : "good"}">${e.a < 0 ? "−" : "+"}${fmt2(Math.abs(e.a))}</b><small class="num aft ${e.after < 0 ? "bad" : ""}">נשאר ${e.after < 0 ? "−" : ""}${fmt2(Math.abs(e.after))}</small></span></div>`).join("") || `<p class="bk-intro">אין חיובים צפויים בשבועות הקרובים.${bankSt.pay ? "" : " כדאי לבחור יום משכורת בעדכון."}</p>`}</div>
+    <div class="bk-rows">${f.future.map(e => `<div class="bk-row"><span class="d">${dd(e.d)}</span><span class="w">${lbl(e)}</span><span class="v"><b class="num ${e.a < 0 ? "" : "good"}">${ltr((e.a < 0 ? "−" : "+") + fmt2(Math.abs(e.a)))}</b><small class="num aft ${e.after < 0 ? "bad" : ""}">נשאר ${ltr((e.after < 0 ? "−" : "") + fmt2(Math.abs(e.after)))}</small></span></div>`).join("") || `<p class="bk-intro">אין חיובים צפויים בשבועות הקרובים.${bankSt.pay ? "" : " כדאי לבחור יום משכורת בעדכון."}</p>`}</div>
     ${neg ? `<div class="bk-warn">⚠️ <b>ב-${dd(neg.d)} החשבון צפוי להיכנס למינוס של ${fmt2(Math.abs(neg.after))}</b><small>כדאי להעביר כסף לפני, או לדחות הוצאה גדולה</small></div>`
       : f.future.length ? `<div class="bk-ok">✓ החשבון נשאר בפלוס בשבועות הקרובים${+f.low.d !== +dayOf(today) && f.low.v < f.now ? `<small>הנקודה הכי נמוכה: ${fmt2(f.low.v)} ב-${dd(f.low.d)}, אחרי ${f.future.find(e => +e.d === +f.low.d && e.kind === "card") ? "חיוב האשראי" : "החיוב"}</small>` : ""}</div>` : ""}
     ${f.old >= 14 ? `<div class="bk-stale">עברו ${Math.floor(f.old)} ימים מאז שעדכנת. כדאי לבדוק מול הבנק, כי מה שלא נרשם באתר לא נספר. <button type="button" id="bkUpd2">עדכון</button></div>` : ""}
@@ -11966,7 +11966,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261211162520";
+const BUILD_ID = "20261211162654";
 let updToast = null;
 async function checkUpdate() {
   try {
