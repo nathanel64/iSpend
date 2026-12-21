@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" class="v3">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
@@ -15,6 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="iSpend">
 <link rel="manifest" href="manifest.webmanifest">
 <script>window.ISPEND_PUSH = true;</script>
+<script>/* the iSpend 3 look (see html.v3 in the styles) */document.documentElement.classList.add("v3");</script>
 <title>iSpend · ניהול הוצאות</title>
 <meta name="description" content="iSpend: לראות לאן הולך הכסף כל חודש, לעקוב אחרי הוצאות והכנסות ולהתחיל לחסוך.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2444,6 +2445,56 @@ html.modal-open .toast, .sheet-bg:not([hidden]) ~ .toast { bottom: calc(env(safe
 .ych-b i { width: 12px; border-radius: 5px 5px 2px 2px; display: block; transition: height .6s cubic-bezier(.2, .8, .2, 1); }
 .ych-b .in { background: var(--s1); } .ych-b .out { background: var(--s2); }
 .ych-m { font-size: .82rem; font-weight: 700; color: var(--ink); }
+
+/* ===== iSpend 3 look (html.v3): a light soft background, frosted white cards, filled colour icons,
+   one strip for the three figures, day cards in the list, a floating menu with the + on the right.
+   Everything here is only paint and placement: take the class off <html> and the site looks as before. ===== */
+html.v3 body { background:
+  radial-gradient(110% 45% at 92% -6%, color-mix(in srgb, var(--brand) 11%, transparent) 0, transparent 62%),
+  radial-gradient(80% 40% at -12% 32%, color-mix(in srgb, #2fbf86 9%, transparent) 0, transparent 62%),
+  radial-gradient(90% 45% at 82% 104%, color-mix(in srgb, #ff9a6b 8%, transparent) 0, transparent 62%),
+  var(--bg); background-attachment: fixed; }
+html.v3 { --v3card: color-mix(in srgb, var(--surface) 82%, transparent); --v3edge: color-mix(in srgb, var(--surface) 92%, transparent); }
+html.v3 .card, html.v3 .today, html.v3 .plan-card, html.v3 .ask-in, html.v3 .insight {
+  background: var(--v3card) !important; -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid var(--v3edge); box-shadow: 0 8px 26px rgba(60, 40, 140, .07) !important; }
+/* category icons: a full circle in the category's colour, white symbol */
+html.v3 .ic { background: hsl(var(--h) calc(var(--s) * .9) 54%); color: #fff; box-shadow: 0 4px 10px hsl(var(--h) 60% 45% / .22); }
+html.v3 .tx .ic { border-radius: 50%; }
+/* the arc: thicker, with a soft shadow; the number bigger */
+html.v3 .ring-wrap.gauge svg path { stroke-width: 22px; }
+html.v3 #ringFg { filter: drop-shadow(0 6px 9px color-mix(in srgb, var(--brand) 35%, transparent)); }
+html.v3 #statusBig { font-weight: 800; letter-spacing: -.035em; }
+/* the three figures: one frosted strip with thin dividers */
+html.v3 .g-tiles { gap: 0; background: var(--v3card); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid var(--v3edge);
+  border-radius: 22px; padding: 6px 0; box-shadow: 0 8px 26px rgba(60, 40, 140, .07); }
+html.v3 .g-tiles > div { background: none; box-shadow: none; border-radius: 0; }
+html.v3 .g-tiles > div + div { border-inline-start: 1px solid var(--line); }
+html.v3 .g-tiles b { font-weight: 800; }
+/* today's jar: a thin bar under it, what is left of today's share and what went */
+.today .td-bar { display: none; }
+html.v3 .today .td-bar { display: flex; grid-column: 1 / -1; height: 7px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--brand) 12%, transparent); margin-top: 2px; }
+html.v3 .today .td-bar i { display: block; height: 100%; } html.v3 .today .td-bar .l { background: var(--brand); } html.v3 .today .td-bar .s { background: #ef7b8c; }
+/* the list: each day is one card, thin lines between its rows */
+html.v3 .day-head { padding: 16px 6px 6px; font-size: .84rem; color: var(--ink); }
+html.v3 .day-head + .tx-sw { border-top-left-radius: 20px; border-top-right-radius: 20px; }
+html.v3 .tx-sw:has(+ .day-head), html.v3 .tx-sw:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+html.v3 .tx-sw { background: var(--v3card); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); padding-inline: 12px; overflow: hidden; }
+html.v3 .tx-sw + .tx-sw > .tx { border-top: 1px solid var(--line); }
+html.v3 .tx .m { font-weight: 700; } html.v3 .tx .a { font-weight: 800; }
+/* the menu floats, the active tab is a filled pill with its name, the + stands on the right */
+@media (max-width: 760px) {
+  html.v3 .nav { inset-inline: auto; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 78px); left: max(16px, env(safe-area-inset-left, 0px));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); height: 62px; border-radius: 31px; padding: 0 8px; border: 1px solid var(--v3edge);
+    display: flex; justify-content: space-around; align-items: center;
+    background: color-mix(in srgb, var(--surface) 84%, transparent); box-shadow: 0 10px 30px rgba(30, 20, 80, .13); }
+  /* the menu has a blur, so it holds the + itself: it stands just past the menu's right end */
+  html.v3 .nav > div { position: absolute; right: -78px; top: -1px; }
+  html.v3 .nav .fab { margin: 0; width: 62px; height: 62px; border-radius: 50%; }
+  html.v3 .nav button:not(.fab) { font-size: 0; gap: 0; padding: 10px 11px !important; border-radius: 24px !important; flex-direction: row; flex: none; }
+  html.v3 .nav button:not(.fab)::before { display: none; }
+  html.v3 .nav button[aria-pressed="true"]:not(.fab) { font-size: .76rem; gap: 6px; background: var(--brand); color: #fff; padding: 9px 14px !important; }
+}
 </style>
 <style>
 html { color-scheme: light dark; }
@@ -4930,6 +4981,7 @@ function renderToday(f, income, fixedExpected, isCurrent, daysLeft) {
   const base = Math.max(0, (income - fixedExpected) / (daysBetween(f.start, f.end) + 1));
   jarCtx = { perDay, left, spentToday, base, days, tomorrow: days > 1 ? (pool - spentToday) / (days - 1) : 0, items: f.spend.filter(t => iso(t.date) === iso(today)) };
   box.innerHTML = `<span class="td-ic jar">${jarSvg(r, 9, poured)}</span><div><div class="td-k">${k === "אפשר להוציא היום" ? "נשאר בצנצנת להיום" : k}</div><div class="td-v num" id="todayVal"></div></div><div class="td-side num">${side}</div>`;
+  { const sp = perDay > 0 ? Math.max(0, Math.min(1, spentToday / perDay)) : 0; box.insertAdjacentHTML("beforeend", `<div class="td-bar" aria-hidden="true"><i class="l" style="width:${((1 - sp) * 100).toFixed(1)}%"></i><i class="s" style="width:${(sp * 100).toFixed(1)}%"></i></div>`); }
   box.setAttribute("role", "button"); box.tabIndex = 0; box.setAttribute("aria-label", "פתיחת הצנצנת היומית");
   $("mbToday").innerHTML = left >= 0 ? `היום: <b>${fmt(left)}</b>` : `היום: <b style="color:var(--bad)">${ltr("−" + fmt(-left))}</b>`;
   const tv = $("todayVal"); tv.dataset.v = box.dataset.v || 0; countTo(tv, pool <= 0 ? pool : left >= 0 ? left : -left, fmt); box.dataset.v = tv.dataset.v;
@@ -11973,7 +12025,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261221225438";
+const BUILD_ID = "20261222000054";
 let updToast = null;
 async function checkUpdate() {
   try {
