@@ -2450,10 +2450,15 @@ html.modal-open .toast, .sheet-bg:not([hidden]) ~ .toast { bottom: calc(env(safe
    one strip for the three figures, day cards in the list, a floating menu with the + on the right.
    Everything here is only paint and placement: take the class off <html> and the site looks as before. ===== */
 html.v3 body { background:
-  radial-gradient(110% 45% at 92% -6%, color-mix(in srgb, var(--brand) 11%, transparent) 0, transparent 62%),
-  radial-gradient(80% 40% at -12% 32%, color-mix(in srgb, #2fbf86 9%, transparent) 0, transparent 62%),
-  radial-gradient(90% 45% at 82% 104%, color-mix(in srgb, #ff9a6b 8%, transparent) 0, transparent 62%),
-  var(--bg); background-attachment: fixed; }
+  radial-gradient(110% 45% at 92% -6%, color-mix(in srgb, var(--brand) 15%, transparent) 0, transparent 62%),
+  radial-gradient(80% 40% at -12% 32%, color-mix(in srgb, #2fbf86 12%, transparent) 0, transparent 62%),
+  radial-gradient(90% 45% at 82% 104%, color-mix(in srgb, #ff9a6b 11%, transparent) 0, transparent 62%),
+  var(--v3bg); background-attachment: fixed; }
+/* a touch deeper than the plain ground, so the white cards stand out */
+html.v3 { --v3bg: color-mix(in srgb, var(--bg) 93%, var(--brand) 7%); }
+html.v3 { background: var(--v3bg); } /* the strip under the iPhone clock too */
+/* bars that stay at the top while scrolling: frosted, no square of another colour */
+html.v3 header.top, html.v3 .ana-jump { background: transparent; -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); }
 html.v3 { --v3card: color-mix(in srgb, var(--surface) 82%, transparent); --v3edge: color-mix(in srgb, var(--surface) 92%, transparent); }
 html.v3 .card, html.v3 .today, html.v3 .plan-card, html.v3 .ask-in, html.v3 .insight {
   background: var(--v3card) !important; -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
@@ -2475,12 +2480,17 @@ html.v3 .g-tiles b { font-weight: 800; }
 .today .td-bar { display: none; }
 html.v3 .today .td-bar { display: flex; grid-column: 1 / -1; height: 7px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--brand) 12%, transparent); margin-top: 2px; }
 html.v3 .today .td-bar i { display: block; height: 100%; } html.v3 .today .td-bar .l { background: var(--brand); } html.v3 .today .td-bar .s { background: #ef7b8c; }
-/* the list: each day is one card, thin lines between its rows */
-html.v3 .day-head { padding: 16px 6px 6px; font-size: .84rem; color: var(--ink); }
-html.v3 .day-head + .tx-sw { border-top-left-radius: 20px; border-top-right-radius: 20px; }
-html.v3 .tx-sw:has(+ .day-head), html.v3 .tx-sw:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
-html.v3 .tx-sw { background: var(--v3card); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); padding-inline: 12px; overflow: hidden; }
-html.v3 .tx-sw + .tx-sw > .tx { border-top: 1px solid var(--line); }
+/* the list: no big card around it; each day is its own white card, thin lines between its rows */
+html.v3 .card:has(> #days), html.v3 .card:has(#days) { background: none !important; border: 0; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding-inline: 0; }
+html.v3 .days .day-head { padding: 14px 8px 6px; font-size: .84rem; color: var(--ink); background: color-mix(in srgb, var(--v3bg) 78%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-radius: 0 0 12px 12px; }
+html.v3 .day-grp > .tx-sw { border-radius: 0; margin-top: 0 !important; background: var(--surface); }
+html.v3 .day-grp > .day-head + .tx-sw { border-radius: 20px 20px 0 0; }
+html.v3 .day-grp > .tx-sw:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+html.v3 .day-grp > .day-head + .tx-sw:last-child { border-radius: 20px; }
+html.v3 .day-grp > .tx-sw > .tx { padding-inline: 14px; }
+html.v3 .day-grp > .tx-sw + .tx-sw > .tx { box-shadow: inset 0 1px 0 var(--line); }
+html.v3 .day-grp { margin-bottom: 4px; }
 html.v3 .tx .m { font-weight: 700; } html.v3 .tx .a { font-weight: 800; }
 /* the menu floats, the active tab is a filled pill with its name, the + stands on the right */
 @media (max-width: 760px) {
@@ -12025,7 +12035,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261222000054";
+const BUILD_ID = "20261222001819";
 let updToast = null;
 async function checkUpdate() {
   try {
