@@ -3958,6 +3958,9 @@ const fmt = n => n < 0 ? ltr("−₪" + Math.abs(Math.round(n)).toLocaleString("
 const fmtX = n => { const v = "₪" + Math.abs(n).toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return n < -0.004 ? ltr("−" + v) : v; };
 const fmtA = n => Math.round(Math.abs(n) * 100) % 100 ? fmt2(n) : fmt(Math.abs(n));
 const fmtAX = n => Math.round(Math.abs(n) * 100) % 100 ? fmtX(n) : (n < -0.004 ? ltr("−" + fmt(Math.abs(n))) : fmt(Math.abs(n)));
+/* "יום אחד" / "2 ימים": never "1 ימים" */
+const nDays = n => n === 1 ? "יום אחד" : n + " ימים";
+const nOf = (n, one, many) => n === 1 ? one : n + " " + many;
 const fmt2 = n => "₪" + Math.abs(n).toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -4470,7 +4473,7 @@ function renderPayMethods(f) {
       ? `<div class="wl-top"><span class="wl-n"><bdi>${esc(r.name)}</bdi></span><span class="wl-amt num">${r.out ? M(r.out) : "+" + M(r.in)}</span></div><div class="wl-chip"></div>
          <div class="wl-bot"><span class="wl-io"><span><small>נכנס</small><b class="num">${M(r.in)}</b></span><span><small>יצא</small><b class="num">${M(r.out)}</b></span></span><span>${o.n} תנועות</span></div>`
       : `<div class="wl-top"><span class="wl-n"><bdi>${esc(r.name)}</bdi></span><span class="wl-amt num">${M(r.spent)}</span></div>${r.name === "מזומן" ? "" : `<div class="wl-chip"></div>`}
-         <div class="wl-bot"><span>${o.n} תנועות החודש</span><span class="wl-big num">${M(r.spent)}</span></div>`;
+         <div class="wl-bot"><span>${nOf(o.n, "תנועה אחת", "תנועות")} החודש</span><span class="wl-big num">${M(r.spent)}</span></div>`;
     // the bank shows what came in; with spending too, both side by side
     const back = r.bank && r.out && (r.in || topIn.length)
       ? `<div class="wl-top"><span class="wl-n">החודש בחשבון</span></div><div class="wl-cols">${col("נכנס", r.in, topIn)}${col("יצא", r.out, top)}</div>`
@@ -5213,9 +5216,9 @@ function recapYear(y) {
   const total = ym.reduce((s, x) => s + x.expense, 0), income = ym.reduce((s, x) => s + x.income, 0), left = income - total;
   const tiles = [];
   tiles.push({ type: "hero", k: income > 0 ? "יצא השנה, מתוך " + fmt(income) + " שנכנסו" : "יצא השנה", v: Math.round(total), tone: income > 0 ? (left >= 0 ? "good" : "bad") : "",
-    sub: `${buys.length.toLocaleString("en-US")} רכישות ב-${ym.length} חודשים` + (income > 0 ? (left >= 0 ? ` · נשארו <b>${fmt(left)}</b>` : ` · <b>${fmt(-left)}</b> מעבר להכנסות`) : ""), meter: income > 0 ? { p: total / income * 100, a: "₪0", b: fmt(income) } : null });
+    sub: `${buys.length.toLocaleString("en-US")} רכישות ב-${nOf(ym.length, "חודש אחד", "חודשים")}` + (income > 0 ? (left >= 0 ? ` · נשארו <b>${fmt(left)}</b>` : ` · <b>${fmt(-left)}</b> מעבר להכנסות`) : ""), meter: income > 0 ? { p: total / income * 100, a: "₪0", b: fmt(income) } : null });
   const goalsMet = ym.filter(x => { const g = goalFor(x.y, x.m); return x.income > 0 && g.amount > 0 && x.income - x.expense >= g.amount; }).length;
-  tiles.push({ e: "🎯", k: "עמדת ביעד החיסכון", v: `${goalsMet} <small>מתוך ${ym.length} חודשים</small>`, tone: goalsMet ? "good" : "" });
+  tiles.push({ e: "🎯", k: "עמדת ביעד החיסכון", v: `${goalsMet} <small>מתוך ${nOf(ym.length, "חודש אחד", "חודשים")}</small>`, tone: goalsMet ? "good" : "" });
   const withInc = ym.filter(x => x.income > 0);
   if (withInc.length) { const best = withInc.slice().sort((a, b) => (b.income - b.expense) - (a.income - a.expense))[0]; tiles.push({ e: "🏆", k: "החודש הכי חסכוני", v: MONTHS[best.m], sub: best.income - best.expense >= 0 ? "נשארו " + fmt(best.income - best.expense) : "יצאו " + fmt(best.expense) }); }
   const byC = new Map(); spend.forEach(t => byC.set(t.category, (byC.get(t.category) || 0) + val(t)));
@@ -5338,7 +5341,7 @@ function drawFc() {
   $("fcDay").textContent = fmt(per);
   $("fcK").textContent = fcTouched ? "ככה תסיים את החודש" : "בקצב הנוכחי תסיים את החודש";
   const v = $("fcV"); v.textContent = (end >= 0 ? "+" : "−") + fmt(Math.abs(end)); v.className = "num " + (end < 0 ? "bad" : vsGoal < 0 && c.goal ? "warn" : "good");
-  $("fcSide").textContent = c.left ? "עוד " + c.left + " ימים" : "היום האחרון";
+  $("fcSide").textContent = c.left ? "עוד " + nDays(c.left) : "היום האחרון";
   $("fcNote").innerHTML = !c.goal ? `בלי יעד חיסכון לחודש. ${c.fixedLeft > 0 ? `כולל ${fmt(c.fixedLeft)} בחיובים קבועים שעוד לא ירדו.` : ""}`
     : vsGoal >= 0 ? `עומד ביעד החיסכון (${fmt(c.goal)}), ונשארים עוד <b>${fmt(vsGoal)}</b> מעבר.${c.fixedLeft > 0 ? ` כולל ${fmt(c.fixedLeft)} בחיובים קבועים שעוד לא ירדו.` : ""}`
     : end >= 0 ? `בפלוס, אבל <b>${fmt(-vsGoal)}</b> פחות מיעד החיסכון (${fmt(c.goal)}).` : `הוצאה כזו תעבור את ההכנסה של החודש ב-<b>${fmt(-end)}</b>.`;
@@ -5411,7 +5414,7 @@ function renderCal(f, isCurrent) {
   const cuts = [q(.3), q(.6), q(.85)], lvl = v => v <= 0 ? 0 : v <= cuts[0] ? 1 : v <= cuts[1] ? 2 : v <= cuts[2] ? 3 : 4;
   const days = []; for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) { const k = iso(d); days.push({ k, d: new Date(d), v: by.get(k) || 0, fut: d > today }); }
   const free = days.filter(x => !x.fut && x.v <= 0).length;
-  $("calSide").textContent = free ? free + " ימים בלי הוצאות" : "";
+  $("calSide").textContent = free ? nDays(free) + " בלי הוצאות" : "";
   const income = (isCurrent && vibeCtx && vibeCtx.incomeExpected) || f.income || 0;
   dialCtx = { days, lvl, income, isCurrent };
   // a new month opens on today (or its last day)
@@ -5576,7 +5579,7 @@ function vibeCands() {
     const cap = capFor(cat); if (!cap) return;
     const v = catSpent(cat, view.y, view.m), pct = v / cap * 100;
     if (pct >= 100) out.push({ lvl: "bad", e: "🚫", t: `<b>${esc(cat)}</b> עברה את התקרה ב-<b>${fmt(v - cap)}</b>`, go: () => openCatInfo(cat) });
-    else if (pct >= 80) out.push({ lvl: "warn", e: "⏳", t: `<b>${esc(cat)}</b> כבר ב-<b>${Math.round(pct)}%</b> מהתקרה${c.daysLeft ? `, ונשארו ${c.daysLeft} ימים` : ""}`, go: () => openCatInfo(cat) });
+    else if (pct >= 80) out.push({ lvl: "warn", e: "⏳", t: `<b>${esc(cat)}</b> כבר ב-<b>${Math.round(pct)}%</b> מהתקרה${c.daysLeft ? (c.daysLeft === 1 ? ", ונשאר יום אחד" : `, ונשארו ${c.daysLeft} ימים`) : ""}`, go: () => openCatInfo(cat) });
   });
   // this week against a usual week (variable spending only)
   {
@@ -6843,7 +6846,7 @@ function renderHighlights(months) {
     ["החודש הכי טוב", fmt(best.net), `${MONTHS[best.m]}: ${best.net >= 0 ? "נשאר" : "חסר"} הכי הרבה`],
     ["החודש הכי יקר", fmt(worst.expense), `${MONTHS[worst.m]}`],
     ["ההוצאה הגדולה בשנה", biggest ? fmt(biggest.amount) : "—", biggest ? `${biggest.merchant} · ${dd(biggest.date)}` : ""],
-    ["ממוצע הוצאות לחודש", fmt(avg), `על פני ${months.length} חודשים`]
+    ["ממוצע הוצאות לחודש", fmt(avg), `על פני ${nOf(months.length, "חודש אחד", "חודשים")}`]
   ];
   $("highlights").innerHTML = items.map(([k, v, d]) => `<div class="hl"><div class="k">${k}</div><div class="v num">${v}</div><div class="d">${esc(d)}</div></div>`).join("");
 }
@@ -8206,7 +8209,7 @@ $("startMonth").addEventListener("change", async e => {
   const nm = x => MONTHS[x % 12] + " " + Math.floor(x / 12), total = gone.reduce((a, [, i]) => a + i.n, 0);
   const lines = gone.length <= 5
     ? gone.map(([x, i]) => `<b>${nm(x)}</b> · ${i.n ? (i.n === 1 ? "תנועה אחת" : i.n + " תנועות") : "משכורת בלבד"}`).join("<br>")
-    : `<b>${nm(gone[0][0])} – ${nm(gone[gone.length - 1][0])}</b> · ${gone.length} חודשים${total ? ", " + total + " תנועות" : ""}, כולל המשכורות שלהם`;
+    : `<b>${nm(gone[0][0])} – ${nm(gone[gone.length - 1][0])}</b> · ${nOf(gone.length, "חודש אחד", "חודשים")}${total ? ", " + nOf(total, "תנועה אחת", "תנועות") : ""}, כולל המשכורות שלהם`;
   const ok = await askDialog({
     kick: "החודש הראשון: " + nm(k), title: gone.length === 1 ? `למחוק את ${nm(gone[0][0])}?` : `למחוק ${gone.length} חודשים?`,
     text: `כדי להתחיל מ${nm(k)}, ${gone.length === 1 ? "החודש שלפניו נמחק לצמיתות עם כל מה שבו" : "החודשים שלפניו נמחקים לצמיתות עם כל מה שבהם"}:<br>${lines}<br><b>אי אפשר לבטל את זה.</b>`,
@@ -9001,7 +9004,7 @@ function impRender() {
       <select data-cat="${k}" aria-label="קטגוריה">${(x.inc ? ["הכנסה"] : []).concat(CATS.filter(c => c !== "הכנסה")).map(c => `<option${c === x.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}${x.cat === "לא מסווג" ? "<option selected>לא מסווג</option>" : ""}</select>
       <b class="num ${x.inc ? "in" : ""}">${x.inc ? "+" : ""}${fmtA(x.amt)}</b></label>`).join("")}</div>`;
   $("impGo").disabled = !sel.length;
-  $("impGo").textContent = sel.length ? `ייבוא ${sel.length} תנועות · ${fmt(sum)}` : "לא נבחרו תנועות";
+  $("impGo").textContent = sel.length ? `ייבוא ${nOf(sel.length, "תנועה אחת", "תנועות")} · ${fmt(sum)}` : "לא נבחרו תנועות";
 }
 function openImport() {
   if (!$("impBg")) {
@@ -9068,7 +9071,7 @@ async function doImport() {
     for (let i = 0; i < rows.length; i += 100) { if (rows.length > 100) b.textContent = `מייבא… ${Math.min(i + 100, rows.length)} מתוך ${rows.length}`; await mcp.callTool(SERVER, "append_values", { spreadsheetId: SHEET_ID, range: "'עסקאות'!A1", values: rows.slice(i, i + 100) }); }
     data.apple = [...(data.apple || []), ...rows];
     closeImport(); afterData();
-    toast(`יובאו ${rows.length} תנועות ✓`, 3200);
+    toast(`יובאו ${nOf(rows.length, "תנועה אחת", "תנועות")} ✓`, 3200);
     try { await mcp.invalidate(SERVER, "get_values"); } catch (e) {}
   } catch (err) { $("impMsg").textContent = "הייבוא נכשל באמצע. רעננו ובדקו מה נכנס לפני שמנסים שוב."; b.disabled = false; b.textContent = "ניסיון נוסף"; }
 }
@@ -9120,7 +9123,7 @@ function chalState() {
 function chalScore(c, ws) {
   const we = new Date(ws); we.setDate(we.getDate() + 7);
   const list = tx.filter(t => isVarSpend(t) && t.date >= ws && t.date < we);
-  if (c.kind === "none") { const n = list.filter(t => t.merchant === c.key).length; return { ok: n === 0, val: n, txt: n ? `${n} פעמים השבוע` : "עוד לא נכנסת השבוע", pct: n ? 100 : 0 }; }
+  if (c.kind === "none") { const n = list.filter(t => t.merchant === c.key).length; return { ok: n === 0, val: n, txt: n ? `${nOf(n, "פעם אחת", "פעמים")} השבוע` : "עוד לא נכנסת השבוע", pct: n ? 100 : 0 }; }
   if (c.kind === "cap") { const v = list.filter(t => t.category === c.key).reduce((s, t) => s + t.amount, 0); return { ok: v <= c.lim, val: v, txt: `${fmt(v)} מתוך ${fmt(c.lim)}`, pct: Math.min(100, v / c.lim * 100) }; }
   const days = new Set(list.map(t => t.date.getDate())), passed = Math.min(7, Math.floor((Math.min(today, we - 1) - ws) / 864e5) + 1), free = passed - [...days].length;
   return { ok: free >= c.lim, val: free, txt: `${Math.max(0, free)} מתוך ${c.lim} ימים`, pct: Math.min(100, Math.max(0, free) / c.lim * 100) };
@@ -9146,7 +9149,7 @@ function renderChal() {
     <div class="ch-t">${esc(c.title)}</div><div class="ch-s">${esc(c.sub)}</div>
     <div class="ch-days ${s.on ? "" : "pre"}">${chalDays(c, ws).map(d => `<span class="cd ${d.k} ${d.isT ? "now" : ""}" title="${d.v ? fmt(d.v) : ""}"><i>${d.k === "good" ? "✓" : d.k === "bad" ? "✕" : d.k === "spent" ? "•" : ""}</i><small>${"אבגדהוש"[d.i]}</small></span>`).join("")}</div>
     ${s.on ? `<div class="ch-bar ${st}"><i style="width:${(c.kind === "none" ? (sc.ok ? (7 - left) / 7 * 100 : 100) : sc.pct).toFixed(0)}%"></i></div>
-      <div class="ch-st ${st}">${c.kind === "none" ? (sc.ok ? "✓ " + (7 - left) + " ימים בלי, ממשיכים!" : "✕ " + sc.txt + ". בשבוע הבא מנסים שוב") : sc.ok ? "✓ " + sc.txt : "✕ " + sc.txt}</div>`
+      <div class="ch-st ${st}">${c.kind === "none" ? (sc.ok ? "✓ " + nDays(7 - left) + " בלי, ממשיכים!" : "✕ " + sc.txt + ". בשבוע הבא מנסים שוב") : sc.ok ? "✓ " + sc.txt : "✕ " + sc.txt}</div>`
       : `<div class="ch-btns"><button type="button" class="btn" data-ch="on">אני בפנים 💪</button>${opts.length > 1 ? `<button type="button" class="btn ghost" data-ch="next">אתגר אחר</button>` : ""}</div>`}
     ${done ? `<div class="ch-done">עמדת כבר ב-${done} ${done === 1 ? "אתגר" : "אתגרים"} 🏅</div>` : ""}`;
 }
@@ -11237,7 +11240,7 @@ function bankHow(f) {
     `<div class="bk-hr first"><span>הקלדת ב-${when}</span><b class="num">${ltr((h.start < 0 ? "−" : "") + fmtA(Math.abs(h.start)))}</b></div>`,
     h.inn.length ? row(`נכנס לחשבון מאז <small>${h.inn.length}</small>`, sum(h.inn), items(h.inn, h.val)) : "",
     h.out.length ? row(`ירד מהחשבון מאז <small>${h.out.length}</small>`, sum(h.out), items(h.out, h.val)) : "",
-    ...h.past.map(e => e.kind === "card" ? row(`חיוב האשראי ב-${dd(e.d)} <small>${e.txs.length} קניות</small>`, e.a, items(e.txs, cardV))
+    ...h.past.map(e => e.kind === "card" ? row(`חיוב האשראי ב-${dd(e.d)} <small>${nOf(e.txs.length, "קנייה אחת", "קניות")}</small>`, e.a, items(e.txs, cardV))
       : row(`משכורת ב-${dd(e.d)} <small>${e.est ? "ממוצע המשכורות" : ""}</small>`, e.a, "")),
     !h.inn.length && !h.out.length && !h.past.length ? `<p class="bk-none">מאז שהקלדת לא נכנס ולא ירד כלום מהחשבון, אז זה בדיוק הסכום שהקלדת.</p>` : "",
     `<div class="bk-hr tot"><span>= יש בחשבון</span><b class="num ${f.now < 0 ? "bad" : ""}">${ltr((f.now < 0 ? "−" : "") + fmtA(Math.abs(f.now)))}</b></div>`];
@@ -11273,7 +11276,7 @@ function renderBank() {
     if ($("bkOff")) $("bkOff").onclick = async () => { try { await saveBank(null); bankEdit = false; render(); toast("המעקב אחרי העו״ש הופסק", 2200); } catch (err) { toast("לא הצליח: " + writeError(err), 3000); } };
     return;
   }
-  const f = bankFlow(), ago = f.old < 1 ? "היום" : f.old < 2 ? "אתמול" : `לפני ${Math.floor(f.old)} ימים`;
+  const f = bankFlow(), ago = f.old < 1 ? "היום" : f.old < 2 ? "אתמול" : `לפני ${nDays(Math.floor(f.old))}`;
   side.innerHTML = `<button type="button" class="bk-upd" id="bkUpd">עדכון · ${ago}</button>`;
   const lbl = e => e.kind === "card" ? `💳 חיוב האשראי${e.open ? " <small>עד עכשיו</small>" : ""}` : `💰 משכורת${e.est ? " <small>(ממוצע)</small>" : ""}`;
   const neg = f.future.find(e => e.after < 0);
@@ -11970,7 +11973,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261221225302";
+const BUILD_ID = "20261221225438";
 let updToast = null;
 async function checkUpdate() {
   try {
