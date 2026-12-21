@@ -4413,7 +4413,7 @@ $("salForm").addEventListener("submit", async e => {
 function renderInstSuggest() {
   const due = instPlans.filter(p => p.due && !autoInst(p.last));
   $("instSuggest").innerHTML = due.map((p, i) => `<div class="insight">${catIcon(p.last.category, true)}
-    <span>${daysBetween(p.next, today) === 0 ? "יורד היום" : "ירד ב-" + dd(p.next)} תשלום <b><bdi>${esc(p.last.merchant)}</bdi> <bdi dir="ltr">(${p.last.inst.k + 1}/${p.last.inst.n})</bdi></b> של ${fmt2(p.last.amount)}. להוסיף אותו?</span>
+    <span>${daysBetween(p.next, today) === 0 ? "יורד היום" : "ירד ב-" + dd(p.next)} תשלום <b><bdi>${esc(p.last.merchant)}</bdi> <bdi dir="ltr">(${p.last.inst.k + 1}/${p.last.inst.n})</bdi></b> של ${fmtA(p.last.amount)}. להוסיף אותו?</span>
     <span class="acts"><button class="btn add" data-inst-add="${i}">הוספה</button></span></div>`).join("");
   $("instSuggest").onclick = async e => {
     const b = e.target.closest("[data-inst-add]"); if (!b || !mcp) return;
@@ -4776,6 +4776,10 @@ function renderWeeks(f, income, fixed, isCurrent, isFuture) {
     const e = new Date(Math.min(addDays(s, 6 - s.getDay()), f.end));
     weeks.push({ s, e }); s = addDays(e, 1);
   }
+  // a stub of one or two days at either end joins the week next to it (no "31.1–31.1" row)
+  const span = w => daysBetween(w.s, w.e) + 1;
+  if (weeks.length > 2 && span(weeks[weeks.length - 1]) <= 2) { const z = weeks.pop(); weeks[weeks.length - 1].e = z.e; }
+  if (weeks.length > 2 && span(weeks[0]) <= 2) { const a = weeks.shift(); weeks[0].s = a.s; }
   const days = daysBetween(f.start, f.end) + 1;
   const pool = Math.max(0, income - fixed);
   const varTx = f.spend.filter(t => !FIXED.has(t.category));
@@ -5793,7 +5797,7 @@ function txRowHtml(t, withDate) {
     <div class="a num ${pos ? "in" : ""}">${pos ? ltr("+" + fmtA(t.amount)) : fmtA(t.amount)}</div>
     <div class="meta">${isPendingTx(t) ? `<span class="pend" title="נשמר בטלפון, יישלח כשיהיה חיבור"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 01-.5-9.97A6 6 0 0118 9a4.5 4.5 0 01-.5 9z"/></svg>ממתין · </span>` : ""}<span class="${t.category === "לא מסווג" ? "uncat" : ""}">${esc(t.category)}</span>${withDate === true ? " · " + dd(t.date) : ""} · ${esc(t.account)}${t.gen ? " · מתוך " + fmt(t.total) : ""}</div>
     ${t.inst && t.inst.k === t.inst.n && t.inst.n > 1 && !pos ? lastPayTag() : ""}
-    ${t.owe ? `<span class="split-tag owe-tag">👥 ${t.fullAmount ? "החלק שלך מתוך " + fmt2(t.fullAmount) + " · " : ""}${oweLeft(t.owe) > 0 ? "חייבים לך " + fmt2(oweLeft(t.owe)) : "הכול הוחזר ✓"}</span>` : ""}
+    ${t.owe ? `<span class="split-tag owe-tag">👥 ${t.fullAmount ? "החלק שלך מתוך " + fmtA(t.fullAmount) + " · " : ""}${oweLeft(t.owe) > 0 ? "חייבים לך " + fmtA(oweLeft(t.owe)) : "הכול הוחזר ✓"}</span>` : ""}
     ${t.parts && splitMerge ? `<span class="split-tag">✂️ מפוצל ל-${t.parts.length}: ${t.parts.map(x => esc(x.category)).join(" · ")}</span>` : ""}
   </div>`;
   if (!k) return row;
@@ -7325,7 +7329,7 @@ function instShown() {
   if (!can) $("addInst").value = "1";
   const n = +$("addInst").value, a = parseFloat(String($("addAmount").value).replace(/[,\s₪]/g, "")) || 0;
   $("instHint").hidden = !(can && n > 1);
-  if (can && n > 1) $("instHint").textContent = `הסכום הוא המחיר המלא. ${n} תשלומים של ${fmt2(Math.round(a / n * 100) / 100)}, כל חודש עד ${MONTHS[addMonths(parseDate($("addDate").value) || today, n - 1).getMonth()]}.`;
+  if (can && n > 1) $("instHint").textContent = `הסכום הוא המחיר המלא. ${n} תשלומים של ${fmtA(Math.round(a / n * 100) / 100)}, כל חודש עד ${MONTHS[addMonths(parseDate($("addDate").value) || today, n - 1).getMonth()]}.`;
 }
 $("addInst").addEventListener("change", instShown);
 $("addAmount").addEventListener("input", instShown);
@@ -8995,7 +8999,7 @@ function impRender() {
     <div class="imp-list">${st.items.map((x, k) => `<label class="imp-row ${x.dup ? "dup" : ""}"><input type="checkbox" data-k="${k}"${x.on ? " checked" : ""}>
       <span class="imp-m"><bdi>${esc(x.name)}</bdi><small>${x.d.getDate()}.${x.d.getMonth() + 1}.${String(x.d.getFullYear()).slice(2)}${many ? " · " + esc(st.sources[x.s].sheet || st.sources[x.s].file) : ""}${x.twice ? " · מופיעה פעמיים" : x.dup ? " · כבר באתר" : ""}</small></span>
       <select data-cat="${k}" aria-label="קטגוריה">${(x.inc ? ["הכנסה"] : []).concat(CATS.filter(c => c !== "הכנסה")).map(c => `<option${c === x.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}${x.cat === "לא מסווג" ? "<option selected>לא מסווג</option>" : ""}</select>
-      <b class="num ${x.inc ? "in" : ""}">${x.inc ? "+" : ""}${fmt2(x.amt)}</b></label>`).join("")}</div>`;
+      <b class="num ${x.inc ? "in" : ""}">${x.inc ? "+" : ""}${fmtA(x.amt)}</b></label>`).join("")}</div>`;
   $("impGo").disabled = !sel.length;
   $("impGo").textContent = sel.length ? `ייבוא ${sel.length} תנועות · ${fmt(sum)}` : "לא נבחרו תנועות";
 }
@@ -9387,8 +9391,8 @@ function addPickers(force) {
   xSync();
   // what is about to be saved, in one line
   const n = +$("addInst").value || 1, desc = $("addDesc").value.trim();
-  $("amtMiniV").textContent = (addKind === "inc" ? "+" : "") + fmt2(amt);
-  $("addSum").innerHTML = amt ? `<b>${addKind === "inc" ? "+" : ""}${fmt2(n > 1 ? Math.round(amt / n * 100) / 100 : amt)}${n > 1 ? " × " + n : ""}</b> · ${esc(cat.value)} · ${esc(card.value)}${desc ? " · " + esc(desc.slice(0, 24)) : ""}` : "";
+  $("amtMiniV").textContent = (addKind === "inc" ? "+" : "") + fmtA(amt);
+  $("addSum").innerHTML = amt ? `<b>${addKind === "inc" ? "+" : ""}${fmtA(n > 1 ? Math.round(amt / n * 100) / 100 : amt)}${n > 1 ? " × " + n : ""}</b> · ${esc(cat.value)} · ${esc(card.value)}${desc ? " · " + esc(desc.slice(0, 24)) : ""}` : "";
   const nd = document.querySelector("#numpad .np-done"); if (nd) nd.disabled = !amt;
 }
 window.addPickers = addPickers;
@@ -9699,7 +9703,7 @@ function askRun(Q) {
       if (!L.length) return R(`לא מצאתי ${what} ${pl}.`, "", false);
       const v = unit === "day" ? s / days : unit === "week" ? s / (days / 7) : unit === "month" ? s / Math.max(1, days / 30.44) : s / L.length;
       const un = { day: "ליום", week: "לשבוע", month: "לחודש", tx: "לפעם" }[unit];
-      return R(`בממוצע ${verb} ${what} <b>${v < 100 ? fmt2(v) : fmt(Math.round(v))}</b> ${un}${pl ? ", " + pl : ""}.`, `סך הכול ${fmt(Math.round(s))} ב-${L.length} ${L.length === 1 ? "פעם" : "פעמים"}, לאורך ${days} ימים.`);
+      return R(`בממוצע ${verb} ${what} <b>${v < 100 ? fmtA(v) : fmt(Math.round(v))}</b> ${un}${pl ? ", " + pl : ""}.`, `סך הכול ${fmt(Math.round(s))} ב-${L.length} ${L.length === 1 ? "פעם" : "פעמים"}, לאורך ${days} ימים.`);
     }
     case "compare": {
       const p2 = Q.period2; if (!p2) return null;
@@ -9735,7 +9739,7 @@ function askRun(Q) {
     case "list": {
       if (!L.length) return R(`לא מצאתי ${what} ${pl}.`, "", false);
       const top = L.slice().sort((a, b) => b.date - a.date).slice(0, 6);
-      return R(`${L.length === 1 ? "תנועה אחת" : L.length + " תנועות"} ${what} ${pl}, ביחד ${money(L.reduce((a, t) => a + val(t), 0))}:`, top.map(t => `${dd(t.date)} · ${esc(t.merchant)} · <b>${fmt2(t.amount)}</b>`).join("<br>") + (L.length > 6 ? "<br>…" : ""));
+      return R(`${L.length === 1 ? "תנועה אחת" : L.length + " תנועות"} ${what} ${pl}, ביחד ${money(L.reduce((a, t) => a + val(t), 0))}:`, top.map(t => `${dd(t.date)} · ${esc(t.merchant)} · <b>${fmtA(t.amount)}</b>`).join("<br>") + (L.length > 6 ? "<br>…" : ""));
     }
     case "max": { const t = L.slice().sort((a, b) => b.amount - a.amount)[0]; return R(`${Q.kind === "inc" ? "ההכנסה" : "ההוצאה"} הכי גדולה ${what} ${pl}: ${money(t.amount)} ב${esc(t.merchant)}, ${dd(t.date)}.`, ""); }
     case "top_month": case "low_month": {
@@ -9897,7 +9901,7 @@ document.addEventListener("submit", e => {
   if (e.target.id !== "addForm" || !editTx || !editTx.parts || editTx.splitTotal == null) return;
   const inp = $("addAmount"), v = Math.round((parseFloat(String(inp.value).replace(/[,\s₪]/g, "")) || 0) * 100) / 100;
   const others = Math.round((editTx.splitTotal - editTx.amount) * 100) / 100, first = Math.round((v - others) * 100) / 100;
-  if (first <= 0) { e.preventDefault(); e.stopImmediatePropagation(); $("addMsg").textContent = `החלקים האחרים בפיצול הם ${fmt2(others)}. כדי להוריד מתחת, משנים אותם ב״פיצול״.`; return; }
+  if (first <= 0) { e.preventDefault(); e.stopImmediatePropagation(); $("addMsg").textContent = `החלקים האחרים בפיצול הם ${fmtA(others)}. כדי להוריד מתחת, משנים אותם ב״פיצול״.`; return; }
   inp.value = String(first);
 }, true);
 
@@ -10204,7 +10208,7 @@ function openJar(refresh) {
     : Math.abs(extra) >= 5 ? `<span class="jar-chip ${extra < 0 ? "bad" : ""}">${extra > 0 ? `כולל ${fmt(extra)} שחסכת בימים הקודמים` : `${fmt(-extra)} פחות בגלל ימים יקרים קודם`}</span>` : "";
   const items = c.items.slice().sort((a, b) => b.amount - a.amount);
   bg._items = items;
-  const bubbles = `<div class="jar-day"><b>מה יצא היום</b><div class="md-row">${items.map((t, i) => `<button type="button" class="md-b${t.refund ? " in" : ""}" data-i="${i}">${catIcon(t.category, true)}<bdi>${esc(t.merchant)}</bdi><b class="num">${t.refund ? "+" : ""}${t.amount % 1 ? fmt2(t.amount) : fmt(t.amount)}</b></button>`).join("")
+  const bubbles = `<div class="jar-day"><b>מה יצא היום</b><div class="md-row">${items.map((t, i) => `<button type="button" class="md-b${t.refund ? " in" : ""}" data-i="${i}">${catIcon(t.category, true)}<bdi>${esc(t.merchant)}</bdi><b class="num">${t.refund ? "+" : ""}${t.amount % 1 ? fmtA(t.amount) : fmt(t.amount)}</b></button>`).join("")
     || `<span class="md-none">עוד לא יצא כלום היום ✨</span>`}<button type="button" class="md-b md-add" data-add aria-label="הוספת תנועה">＋</button></div></div>`;
   const log = `<div><span>בבוקר נכנסו לצנצנת</span><span class="i">+${fmt(Math.max(0, c.perDay))}</span></div>`;
   bg.innerHTML = `<div class="jar-sh" role="dialog" aria-modal="true" aria-label="הצנצנת של היום">
@@ -10309,7 +10313,7 @@ function openSplit(p) {
       <label class="sp-tot sp-totin"><span>${inc ? "סה״כ שהתקבל" : "סה״כ הקנייה"}<small>${multi ? `כל ${p.del.raw[8]} התשלומים` : "אפשר לשנות"}</small></span><span class="money-in"><span aria-hidden="true">₪</span><input id="spTotal" inputmode="decimal" value="${total}" aria-label="סה״כ הקנייה"></span></label>
       <div class="sp-bar">${parts.map((x, i) => `<i style="width:${Math.max(0, (i ? +x.amount || 0 : r0) / total * 100)}%;background:${SP_COL[i % SP_COL.length]}"></i>`).join("")}</div>
       <div class="sp-rows">${parts.map((x, i) => `<div class="sp-row"><span class="sp-dot" style="background:${SP_COL[i % SP_COL.length]}"></span><select data-i="${i}" aria-label="קטגוריה">${opts(x.cat)}</select>
-        ${i ? `<input data-i="${i}" inputmode="decimal" value="${x.amount || ""}" placeholder="0" aria-label="סכום"><button type="button" class="rm" data-rm="${i}" aria-label="הסרת החלק">✕</button>` : `<span class="rest num" title="מה שנשאר מהסכום">${fmt2(Math.max(0, r0))}</span><span></span>`}</div>`).join("")}</div>
+        ${i ? `<input data-i="${i}" inputmode="decimal" value="${x.amount || ""}" placeholder="0" aria-label="סכום"><button type="button" class="rm" data-rm="${i}" aria-label="הסרת החלק">✕</button>` : `<span class="rest num" title="מה שנשאר מהסכום">${fmtA(Math.max(0, r0))}</span><span></span>`}</div>`).join("")}</div>
       ${parts.length < 6 ? `<button type="button" class="sp-add" data-add>＋ עוד חלק</button>` : ""}
       <p class="sp-msg" id="spMsg"></p>
       ${!inc && typeof openOweFor === "function" ? `<div class="sp-pair"><button type="button" class="sp-save" id="spSave">שמירה</button><button type="button" class="sp-save sp-alt" id="spSaveOwe">שמירה ו-👥 מי חייב לי</button></div>` : `<button type="button" class="sp-save" id="spSave">שמירה</button>`}
@@ -10321,7 +10325,7 @@ function openSplit(p) {
   bg.addEventListener("input", e => {
     if (e.target.id === "spTotal") { e.target.value = e.target.value.replace(/[^\d.]/g, ""); total = Math.round((+e.target.value || 0) * 100) / 100; }
     const el = e.target.closest("input[data-i]"); if (!el && e.target.id !== "spTotal") return; if (el) parts[+el.dataset.i].amount = el.value.replace(/[^\d.]/g, ""); const r0 = rest();
-    const rs = bg.querySelector(".rest"); if (rs) rs.textContent = fmt2(Math.max(0, r0));
+    const rs = bg.querySelector(".rest"); if (rs) rs.textContent = fmtA(Math.max(0, r0));
     bg.querySelectorAll(".sp-bar i").forEach((b, i) => b.style.width = Math.max(0, (i ? +parts[i].amount || 0 : r0) / (total || 1) * 100) + "%");
     $("spMsg").textContent = r0 < 0 ? "החלקים גדולים מהסכום הכולל" : ""; });
   bg.addEventListener("change", e => { const el = e.target.closest("select[data-i]"); if (el) parts[+el.dataset.i].cat = el.value; });
@@ -10339,7 +10343,7 @@ function openSplit(p) {
     sv.disabled = true; sv.textContent = "שומר…";
     try { await saveSplit(p, out); close();
       if (thenOwe) { const nt = (p.rid && txAll.find(x => x.rid === p.rid && (x.gen || 0) === (p.gen || 0))) || p;
-        openOweFor(nt, "✓ הפיצול נשמר: " + out.map(x => `${esc(x.cat)} ${fmt2(x.amount)}`).join(" · ")); }
+        openOweFor(nt, "✓ הפיצול נשמר: " + out.map(x => `${esc(x.cat)} ${fmtA(x.amount)}`).join(" · ")); }
       else toast(undo ? "הפיצול בוטל" : `נשמר: פוצל ל-${out.length} קטגוריות ✂️`, 2600); }
     catch (err) { sv.disabled = false; sv.textContent = label; $("spMsg").textContent = err && err.code === "changed" ? "התנועה השתנתה בינתיים. רעננו ונסו שוב." : "השמירה לא הצליחה. נסו שוב."; }
   });
@@ -10393,7 +10397,7 @@ $("scanFile").addEventListener("change", async () => {
     if (r.category && [...$("addCat").options].some(o => o.value === r.category)) { $("addCat").value = r.category; $("addCat").dispatchEvent(new Event("change", { bubbles: true })); }
     if (r.date) { $("addDate").value = r.date; $("addDate").dispatchEvent(new Event("change", { bubbles: true })); }
     $("voiceState").textContent = "הבנתי ✓";
-    $("voiceText").innerHTML = [fmt2(r.amount), r.merchant ? "״" + esc(r.merchant) + "״" : "", $("addCat").value, r.date ? dd(parseDate(r.date)) : ""].filter(Boolean).join(" · ") + " · בודקים ושומרים";
+    $("voiceText").innerHTML = [fmtA(r.amount), r.merchant ? "״" + esc(r.merchant) + "״" : "", $("addCat").value, r.date ? dd(parseDate(r.date)) : ""].filter(Boolean).join(" · ") + " · בודקים ושומרים";
     try { $("npDone").click(); } catch (e) {}
   } catch (e) {
     $("voiceState").textContent = "הקריאה לא הצליחה";
@@ -10609,7 +10613,7 @@ function oweShown() {
 function oweSync() {
   const on = oweShown(); $("oweBtn").hidden = !on; if (!on) return;
   if (!editTx) { $("oweBtnT").textContent = "מי חייב לי"; return; }
-  const it = oweHost(editTx).owe; $("oweBtnT").textContent = it ? (oweLeft(it) > 0 ? `חייבים לך ${fmt2(oweLeft(it))} · עריכה` : "הכול הוחזר ✓ · עריכה") : "מי חייב לי";
+  const it = oweHost(editTx).owe; $("oweBtnT").textContent = it ? (oweLeft(it) > 0 ? `חייבים לך ${fmtA(oweLeft(it))} · עריכה` : "הכול הוחזר ✓ · עריכה") : "מי חייב לי";
 }
 { const oe = openEdit; openEdit = function () { const r = oe.apply(this, arguments); try { oweSync(); } catch (e) {} return r; };
   const oa = openAdd; openAdd = function () { const r = oa.apply(this, arguments); $("oweBtn").hidden = true; requestAnimationFrame(() => { try { oweSync(); splitSync(); } catch (e) {} }); return r; }; }
@@ -10710,9 +10714,9 @@ function openOweFor(t, note) {
       <div class="hd"><div><b>👥 מי חייב לי</b><br><span><bdi>${esc(t.merchant)}</bdi> · ${dd(t.date)}${parts ? ` · ${note ? "הפיצול נשמר ✓" : "מפוצלת ✂️"}` : ""}</span></div><button type="button" class="x" aria-label="סגירה">✕</button></div>
       ${parts ? `<div class="ow-on" role="radiogroup" aria-label="על מה חייבים לך">
         <div class="ow-on-k">על מה חייבים לך?</div>
-        <button type="button" class="ow-opt" data-on="" role="radio" aria-checked="${!on}"><i aria-hidden="true"></i><span><b>כל הקנייה</b><small>ההחזר יתחלק: ${parts.map(x => `${esc(x.cat)} ${fmtA(x.a)}`).join(" · ")}</small></span><b class="num">${fmt2(whole)}</b></button>
-        ${parts.map(x => `<button type="button" class="ow-opt" data-on="${esc(x.cat)}" role="radio" aria-checked="${on === x.cat}"><i aria-hidden="true"></i><span><b>רק ${esc(x.cat)}</b><small>ההחזר ייכנס ל${esc(x.cat)}</small></span><b class="num">${fmt2(x.a)}</b></button>`).join("")}
-      </div>` : `<div class="sp-tot"><span>סה״כ שילמת</span><b>${fmt2(total)}</b></div>`}
+        <button type="button" class="ow-opt" data-on="" role="radio" aria-checked="${!on}"><i aria-hidden="true"></i><span><b>כל הקנייה</b><small>ההחזר יתחלק: ${parts.map(x => `${esc(x.cat)} ${fmtA(x.a)}`).join(" · ")}</small></span><b class="num">${fmtA(whole)}</b></button>
+        ${parts.map(x => `<button type="button" class="ow-opt" data-on="${esc(x.cat)}" role="radio" aria-checked="${on === x.cat}"><i aria-hidden="true"></i><span><b>רק ${esc(x.cat)}</b><small>ההחזר ייכנס ל${esc(x.cat)}</small></span><b class="num">${fmtA(x.a)}</b></button>`).join("")}
+      </div>` : `<div class="sp-tot"><span>סה״כ שילמת</span><b>${fmtA(total)}</b></div>`}
       <div class="ow-who" role="group" aria-label="מי משלם"><button type="button" data-me="1" class="${me ? "on" : ""}" aria-pressed="${me}">גם אני משתתף</button><button type="button" data-me="0" class="${me ? "" : "on"}" aria-pressed="${!me}">הכול עליהם</button></div>
       ${(() => { const n = heads(), ev = isEven(), lab = me ? "כמה אנשים, כולל אותי" : "בין כמה אנשים";
         return `<div class="ow-even"><div class="ow-eq"><b>לחלק שווה</b><small>${lab}</small></div>
@@ -10736,9 +10740,9 @@ function openOweFor(t, note) {
   // what's left on me / what comes back (getting back more or less than I paid is fine)
   function mineRow() {
     const o = others(), d = round(total - o);
-    if (me && d >= 0) return `<span>החלק שלך</span><b class="num">${fmt2(d)}</b>`;
-    const note = d < 0 ? `<small class="up">${fmt2(-d)} יותר ממה ששילמת</small>` : d > 0 ? `<small>${fmt2(d)} נשארים עליך</small>` : `<small>כל הסכום חוזר אליך</small>`;
-    return `<span>יחזירו לך${note}</span><b class="num">${fmt2(o)}</b>`;
+    if (me && d >= 0) return `<span>החלק שלך</span><b class="num">${fmtA(d)}</b>`;
+    const note = d < 0 ? `<small class="up">${fmtA(-d)} יותר ממה ששילמת</small>` : d > 0 ? `<small>${fmtA(d)} נשארים עליך</small>` : `<small>כל הסכום חוזר אליך</small>`;
+    return `<span>יחזירו לך${note}</span><b class="num">${fmtA(o)}</b>`;
   }
   const live = () => { const m = bg.querySelector(".ow-mine"); if (m) m.innerHTML = mineRow(); };
   bg.addEventListener("input", e => {
@@ -10802,7 +10806,7 @@ function openOweFor(t, note) {
     if (gone.length) Promise.all(gone.map(id => oweRefundDel(id).catch(() => {}))).then(() => afterData());
     try { await saveOwe(); close(); afterData();
       if (thenSplit) { const nt = (t.rid && txAll.find(x => x.rid === t.rid && (x.gen || 0) === (t.gen || 0))) || t; openSplit(nt); }
-      else toast(del ? "החוב נמחק" : `נשמר: חייבים לך ${fmt2(clean.filter(x => !x.paid).reduce((s, x) => s + x.a, 0))} 👥`, 2600); }
+      else toast(del ? "החוב נמחק" : `נשמר: חייבים לך ${fmtA(clean.filter(x => !x.paid).reduce((s, x) => s + x.a, 0))} 👥`, 2600); }
     catch (err) { oweList = before; oweByK = new Map(oweList.map(it => [it.k, it])); btn.disabled = false; btn.textContent = label; $("owMsg").textContent = "השמירה לא הצליחה: " + writeError(err); }
   });
   draw();
@@ -11145,7 +11149,7 @@ function oweHome() {
   if (!c) { $("todayBox").insertAdjacentHTML("afterend", `<button type="button" class="plan-card owe-card" id="oweCard" hidden><span class="e">👥</span><span><b id="oweCardT"></b><small id="oweCardS"></small></span></button>`); c = $("oweCard"); c.onclick = () => openOweList(); }
   const L = oweLive(), tot = L.reduce((s, it) => s + oweLeft(it), 0), n = new Set(L.flatMap(it => it.ppl.filter(x => !x.paid).map(x => x.n))).size;
   c.hidden = !(tot > 0) || currentView !== "flow";
-  if (tot > 0) { $("oweCardT").textContent = `חייבים לך ${fmt2(tot)}`; $("oweCardS").textContent = `${n} ${n === 1 ? "אדם" : "אנשים"} · לחיצה לרשימה ולתזכורת`; }
+  if (tot > 0) { $("oweCardT").textContent = `חייבים לך ${fmtA(tot)}`; $("oweCardS").textContent = `${n} ${n === 1 ? "אדם" : "אנשים"} · לחיצה לרשימה ולתזכורת`; }
 }
 { const r0 = render; render = function () { const o = r0.apply(this, arguments); try { oweHome(); } catch (e) {} return o; }; }
 
@@ -11273,12 +11277,12 @@ function renderBank() {
   side.innerHTML = `<button type="button" class="bk-upd" id="bkUpd">עדכון · ${ago}</button>`;
   const lbl = e => e.kind === "card" ? `💳 חיוב האשראי${e.open ? " <small>עד עכשיו</small>" : ""}` : `💰 משכורת${e.est ? " <small>(ממוצע)</small>" : ""}`;
   const neg = f.future.find(e => e.after < 0);
-  body.innerHTML = `<div class="bk-now"><span>יש בחשבון, לפי החישוב</span><b class="num ${f.now < 0 ? "bad" : ""}">${ltr((f.now < 0 ? "−" : "") + fmt2(Math.abs(f.now)))}</b></div>
+  body.innerHTML = `<div class="bk-now"><span>יש בחשבון, לפי החישוב</span><b class="num ${f.now < 0 ? "bad" : ""}">${ltr((f.now < 0 ? "−" : "") + fmtA(Math.abs(f.now)))}</b></div>
     ${bankHow(f)}
     ${f.future.length ? bankChart(f) : ""}
-    <div class="bk-rows">${f.future.map(e => `<div class="bk-row"><span class="d">${dd(e.d)}</span><span class="w">${lbl(e)}</span><span class="v"><b class="num ${e.a < 0 ? "" : "good"}">${ltr((e.a < 0 ? "−" : "+") + fmt2(Math.abs(e.a)))}</b><small class="num aft ${e.after < 0 ? "bad" : ""}">נשאר ${ltr((e.after < 0 ? "−" : "") + fmt2(Math.abs(e.after)))}</small></span></div>`).join("") || `<p class="bk-intro">אין חיובים צפויים בשבועות הקרובים.${bankSt.pay ? "" : " כדאי לבחור יום משכורת בעדכון."}</p>`}</div>
-    ${neg ? `<div class="bk-warn">⚠️ <b>ב-${dd(neg.d)} החשבון צפוי להיכנס למינוס של ${fmt2(Math.abs(neg.after))}</b><small>כדאי להעביר כסף לפני, או לדחות הוצאה גדולה</small></div>`
-      : f.future.length ? `<div class="bk-ok">✓ החשבון נשאר בפלוס בשבועות הקרובים${+f.low.d !== +dayOf(today) && f.low.v < f.now ? `<small>הנקודה הכי נמוכה: ${fmt2(f.low.v)} ב-${dd(f.low.d)}, אחרי ${f.future.find(e => +e.d === +f.low.d && e.kind === "card") ? "חיוב האשראי" : "החיוב"}</small>` : ""}</div>` : ""}
+    <div class="bk-rows">${f.future.map(e => `<div class="bk-row"><span class="d">${dd(e.d)}</span><span class="w">${lbl(e)}</span><span class="v"><b class="num ${e.a < 0 ? "" : "good"}">${ltr((e.a < 0 ? "−" : "+") + fmtA(Math.abs(e.a)))}</b><small class="num aft ${e.after < 0 ? "bad" : ""}">נשאר ${ltr((e.after < 0 ? "−" : "") + fmtA(Math.abs(e.after)))}</small></span></div>`).join("") || `<p class="bk-intro">אין חיובים צפויים בשבועות הקרובים.${bankSt.pay ? "" : " כדאי לבחור יום משכורת בעדכון."}</p>`}</div>
+    ${neg ? `<div class="bk-warn">⚠️ <b>ב-${dd(neg.d)} החשבון צפוי להיכנס למינוס של ${fmtA(Math.abs(neg.after))}</b><small>כדאי להעביר כסף לפני, או לדחות הוצאה גדולה</small></div>`
+      : f.future.length ? `<div class="bk-ok">✓ החשבון נשאר בפלוס בשבועות הקרובים${+f.low.d !== +dayOf(today) && f.low.v < f.now ? `<small>הנקודה הכי נמוכה: ${fmtA(f.low.v)} ב-${dd(f.low.d)}, אחרי ${f.future.find(e => +e.d === +f.low.d && e.kind === "card") ? "חיוב האשראי" : "החיוב"}</small>` : ""}</div>` : ""}
     ${f.old >= 14 ? `<div class="bk-stale">עברו ${Math.floor(f.old)} ימים מאז שעדכנת. כדאי לבדוק מול הבנק, כי מה שלא נרשם באתר לא נספר. <button type="button" id="bkUpd2">עדכון</button></div>` : ""}
     <p class="jar-note">נספר: מה שיורד מחשבון הבנק באתר, קניות באשראי ביום החיוב (ב-${startDay} לחודש) והמשכורת. עמלות או משיכות שלא נרשמו לא נספרות, ולכן כדאי לעדכן מדי פעם.</p>`;
   const up = () => { bankEdit = true; render(); setTimeout(() => { const i = $("bkAmt"); if (i) i.scrollIntoView({ block: "center", behavior: "smooth" }); }, 50); };
@@ -11547,7 +11551,7 @@ function chartAlt(box, base) {
 function tourTxDemo() {
   // no transactions yet: a sample day so the step has something to show
   const box = document.getElementById("days"), old = box.innerHTML;
-  const row = (c, m, a, acc) => `<div class="tx-sw"><div class="tx">${catIcon(c)}<div class="m"><bdi>${m}</bdi></div><div class="a num">${fmt2(a)}</div><div class="meta"><span>${c}</span> · ${acc}</div></div></div>`;
+  const row = (c, m, a, acc) => `<div class="tx-sw"><div class="tx">${catIcon(c)}<div class="m"><bdi>${m}</bdi></div><div class="a num">${fmtA(a)}</div><div class="meta"><span>${c}</span> · ${acc}</div></div></div>`;
   const c = n => CATS.includes(n) ? n : CATS[0] || n;
   box.innerHTML = `<div class="day-grp"><div class="day-head"><span class="dl"><b>היום</b> <small>לדוגמה</small></span><span class="num">${fmt(213)}</span></div>` +
     row(c("סופר"), "קניות בסופר", 158, "אשראי") + row(c("אוכל ושתיה"), "קפה ומאפה", 27, "אשראי") + row(CATS.includes("תחבורה ודלק") ? "תחבורה ודלק" : c("הוצאות שוטפות"), "רב-קו", 28, "חשבון בנק") + `</div>`;
@@ -11966,7 +11970,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261211162654";
+const BUILD_ID = "20261221225302";
 let updToast = null;
 async function checkUpdate() {
   try {
