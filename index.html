@@ -2446,16 +2446,28 @@ html.modal-open .toast, .sheet-bg:not([hidden]) ~ .toast { bottom: calc(env(safe
 .ych-b .in { background: var(--s1); } .ych-b .out { background: var(--s2); }
 .ych-m { font-size: .82rem; font-weight: 700; color: var(--ink); }
 
+
+/* the month as a calendar: a square a day, coloured by what went out; tap a day for its list */
+.cg { display: none; }
+html.v3 #calCard .cg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+html.v3 #calCard .dial, html.v3 #calCard .dial-leg, html.v3 #calCard .dial-hint { display: none; }
+.cg .wd { font-size: .7rem; font-weight: 700; color: var(--muted); text-align: center; padding-bottom: 2px; }
+.cg button { border: 0; border-radius: 12px; min-height: 44px; padding: 4px 2px 3px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  font: inherit; color: var(--ink); cursor: pointer; }
+.cg button .n { font-size: .72rem; font-weight: 700; opacity: .8; } .cg button .v { font-size: .66rem; font-weight: 800; white-space: nowrap; }
+.cg button.l3, .cg button.l4 { color: #fff; } .cg button.fut { background: none !important; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--muted); }
+.cg button.td { background: var(--ink) !important; color: var(--surface); } .cg button.sel { box-shadow: 0 0 0 2.5px var(--brand); }
+.cg button.z .v { color: var(--good); }
 /* ===== iSpend 3 look (html.v3): a light soft background, frosted white cards, filled colour icons,
    one strip for the three figures, day cards in the list, a floating menu with the + on the right.
    Everything here is only paint and placement: take the class off <html> and the site looks as before. ===== */
 html.v3 body { background:
-  radial-gradient(110% 45% at 92% -6%, color-mix(in srgb, var(--brand) 15%, transparent) 0, transparent 62%),
-  radial-gradient(80% 40% at -12% 32%, color-mix(in srgb, #2fbf86 12%, transparent) 0, transparent 62%),
-  radial-gradient(90% 45% at 82% 104%, color-mix(in srgb, #ff9a6b 11%, transparent) 0, transparent 62%),
+  radial-gradient(110% 45% at 92% -6%, color-mix(in srgb, var(--brand) 8%, transparent) 0, transparent 62%),
+  radial-gradient(80% 40% at -12% 32%, color-mix(in srgb, #2fbf86 7%, transparent) 0, transparent 62%),
+  radial-gradient(90% 45% at 82% 104%, color-mix(in srgb, #ff9a6b 7%, transparent) 0, transparent 62%),
   var(--v3bg); background-attachment: fixed; }
 /* a touch deeper than the plain ground, so the white cards stand out */
-html.v3 { --v3bg: color-mix(in srgb, var(--bg) 93%, var(--brand) 7%); }
+html.v3 { --v3bg: color-mix(in srgb, var(--bg) 97%, var(--brand) 3%); }
 html.v3 { background: var(--v3bg); } /* the strip under the iPhone clock too */
 /* bars that stay at the top while scrolling: frosted, no square of another colour */
 html.v3 header.top, html.v3 .ana-jump { background: transparent; -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); }
@@ -2482,8 +2494,7 @@ html.v3 .today .td-bar { display: flex; grid-column: 1 / -1; height: 7px; border
 html.v3 .today .td-bar i { display: block; height: 100%; } html.v3 .today .td-bar .l { background: var(--brand); } html.v3 .today .td-bar .s { background: #ef7b8c; }
 /* the list: no big card around it; each day is its own white card, thin lines between its rows */
 html.v3 .card:has(> #days), html.v3 .card:has(#days) { background: none !important; border: 0; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding-inline: 0; }
-html.v3 .days .day-head { padding: 14px 8px 6px; font-size: .84rem; color: var(--ink); background: color-mix(in srgb, var(--v3bg) 78%, transparent);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-radius: 0 0 12px 12px; }
+html.v3 .days .day-head { position: static; padding: 14px 8px 6px; font-size: .84rem; color: var(--ink); background: none; box-shadow: none; }
 html.v3 .day-grp > .tx-sw { border-radius: 0; margin-top: 0 !important; background: var(--surface); }
 html.v3 .day-grp > .day-head + .tx-sw { border-radius: 20px 20px 0 0; }
 html.v3 .day-grp > .tx-sw:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
@@ -3100,7 +3111,8 @@ function makeSupaAdapter(uid) {
     <button type="button" class="ci-go" id="cmpMore" hidden>כל הקטגוריות</button>
   </section>
   <section class="card" id="calCard" data-k="cal">
-    <h2><span>החודש בשעון</span><span class="side" id="calSide"></span></h2>
+    <h2><span>החודש במבט</span><span class="side" id="calSide"></span></h2>
+    <div class="cg" id="calGrid" aria-label="ימי החודש"></div>
     <div class="dial" id="calDial" role="slider" tabindex="0" aria-label="יום בחודש"><svg id="calSvg" viewBox="-114 -114 228 228" aria-hidden="true"></svg>
       <div class="dial-c"><div class="dial-d" id="dialD"></div><div class="dial-v num" id="dialV"></div></div></div>
     <div class="dial-cum num" id="dialCum"></div>
@@ -4527,7 +4539,7 @@ function renderPayMethods(f) {
     const top = [...o.m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3), tmax = top.length ? top[0][1] : 1;
     const topIn = [...o.inM.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
     // a pulled-out card shows the exact amounts, with agorot
-    const M = v => `<span class="m0">${fmt(v)}</span><span class="m2">${fmtX(v)}</span>`;
+    const M = v => `<span class="m0">${fmt(v)}</span><span class="m2">${fmtAX(v)}</span>`;
     const bars = (L, mx) => L.map(([m, v]) => `<div class="wl-r"><span><bdi>${esc(m)}</bdi></span><span class="num">${M(v)}</span><em><i style="width:${(v / mx * 100).toFixed(0)}%"></i></em></div>`).join("");
     const col = (title, sum, L) => `<div class="wl-col"><div class="wl-ch"><span>${title}</span><b class="num">${M(sum)}</b></div>${L.map(([m, v]) => `<div class="wl-cr"><bdi>${esc(m)}</bdi><span class="num">${M(v)}</span></div>`).join("") || `<div class="wl-cr">—</div>`}</div>`;
     const front = r.bank
@@ -5499,6 +5511,13 @@ function drawDial() {
     h += `<circle r="${r}" fill="none" stroke="var(--line)" stroke-width="4"/><circle r="${r}" fill="none" stroke="${fr > .92 ? "var(--bad)" : "var(--brand)"}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(fr * L).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90)"/>`; }
   if (c.isCurrent && todayI >= 0) { const a = (todayI + .5) / N * 2 * Math.PI, [ax, ay] = pt(a, R0 - 3), [bx, by] = pt(a, R1 + 3); h += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" opacity=".85"/>`; }
   $("calSvg").innerHTML = h;
+  // the same days as a calendar (shown in the iSpend 3 look)
+  { const wd = ["א", "ב", "ג", "ד", "ה", "ו", "ש"], first = c.days[0] ? c.days[0].d.getDay() : 0;
+    const short = v => v >= 1000 ? (Math.round(v / 100) / 10).toLocaleString("he-IL") + "K" : String(Math.round(v));
+    $("calGrid").innerHTML = wd.map(w => `<span class="wd" aria-hidden="true">${w}</span>`).join("") + "<span></span>".repeat(first)
+      + c.days.map((x, i) => { const L = x.fut ? 0 : c.lvl(x.v), isT = c.isCurrent && i === todayI;
+        return `<button type="button" data-cg="${x.k}" class="${x.fut ? "fut" : "l" + L}${x.v <= 0 && !x.fut ? " z" : ""}${isT ? " td" : ""}${i === selI ? " sel" : ""}" style="${x.fut || isT ? "" : `background:var(--dial-${L})`}"
+          aria-label="${x.d.getDate()} ב${MONTHS[x.d.getMonth()]}: ${x.fut ? "עוד לא הגיע" : x.v > 0 ? fmt(Math.round(x.v)) : "בלי הוצאות"}"><span class="n">${x.d.getDate()}</span><span class="v">${x.fut ? "" : x.v > 0 ? short(x.v) : "✓"}</span></button>`; }).join(""); }
   const sel = c.days[selI], dv = $("dialV");
   if (!sel) { $("dialD").textContent = "בחרו יום"; dv.textContent = ""; }
   else { $("dialD").textContent = `יום ${WEEKDAYS[sel.d.getDay()]}, ${sel.d.getDate()}.${sel.d.getMonth() + 1}`;
@@ -5507,12 +5526,13 @@ function drawDial() {
   const dial = $("calDial"); dial.setAttribute("aria-valuemin", 1); dial.setAttribute("aria-valuemax", N); dial.setAttribute("aria-valuenow", selI + 1);
   dial.setAttribute("aria-valuetext", sel ? `${sel.d.getDate()} ב${MONTHS[sel.d.getMonth()]}: ${sel.fut ? "עוד לא הגיע" : sel.v > 0 ? fmt(Math.round(sel.v)) : "בלי הוצאות"}` : "לא נבחר יום");
 }
+$("calGrid").addEventListener("click", e => { const b = e.target.closest("[data-cg]"); if (!b) return; calSel = b.dataset.cg; drawDial(); drawCalDay(); });
 function drawCalDay() {
   const box = $("calDay");
   if (!calSel) { box.hidden = true; return; }
   const d = parseDate(calSel), list = tx.filter(t => iso(t.date) === calSel).sort((a, b) => b.order - a.order);
   const sum = list.filter(t => !t.income).reduce((s, t) => s + (t.refund ? -t.amount : t.amount), 0);
-  box.innerHTML = `<div class="day-head"><span class="dl"><b>יום ${WEEKDAYS[d.getDay()]}, ${d.getDate()} ב${MONTHS[d.getMonth()]}${d.getFullYear() !== today.getFullYear() ? " " + d.getFullYear() : ""}</b></span><span class="num">${list.length ? fmtX(sum) : ""}</span></div>` +
+  box.innerHTML = `<div class="day-head"><span class="dl"><b>יום ${WEEKDAYS[d.getDay()]}, ${d.getDate()} ב${MONTHS[d.getMonth()]}${d.getFullYear() !== today.getFullYear() ? " " + d.getFullYear() : ""}</b></span><span class="num">${list.length ? fmtAX(sum) : ""}</span></div>` +
     (list.length ? `<div class="days">${list.map(t => txRowHtml(t, false)).join("")}</div>` : `<p class="inst-empty">יום שלם בלי הוצאות 🎉</p>`);
   box.hidden = false;
 }
@@ -6957,7 +6977,7 @@ function renderCatSheet() {
   const total = list.reduce((s, t) => s + (t.refund ? -t.amount : t.amount), 0);
   $("catSheetTitle").innerHTML = (catSheet.label === "אחר" ? glyph("tag", 220, 10) : catIcon(catSheet.label)) + `<span>${esc(catSheet.label)} · ${catSheet.months ? catSheet.months.map(k => MONTHS[k % 12]).join(" מול ") : yearSel}</span>`;
   $("catSheetSum").hidden = !!catSheet.info;
-  $("catSheetSum").innerHTML = `<span>סה״כ ${total < -0.004 ? `<b class="in">${ltr("+" + fmtX(-total))}</b> · רווח` : `<b>${fmtX(total)}</b>`}</span><span><b>${list.length}</b> תנועות</span>` +
+  $("catSheetSum").innerHTML = `<span>סה״כ ${total < -0.004 ? `<b class="in">${ltr("+" + fmtAX(-total))}</b> · רווח` : `<b>${fmtAX(total)}</b>`}</span><span><b>${list.length}</b> תנועות</span>` +
     (catSheet.label === "אחר" ? `<span>${esc(catSheet.names.join(", "))}</span>` : "");
   if (!list.length) { $("catSheetList").innerHTML = `<div class="empty">אין הוצאות בקטגוריה הזו ${catSheet.months ? "בחודשים האלה" : "השנה"}.</div>`; return; }
   const groups = new Map();
@@ -8332,8 +8352,8 @@ document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = async () 
 }
 
 /* 1: arrange the home and analysis screens: order, which screen, hide. Kept on this device and in the settings (V5) */
-const ARR_NAMES = { bank: "העו״ש שלך", ins: "תובנות", cats: "לאן הלך הכסף", week: "תקציב שבועי", burn: "הוצאה מצטברת", inst: "תשלומים פתוחים", pay: "הארנק שלך", fix: "חיובים קבועים", cal: "החודש בשעון", cmp: "הוצאות לפי קטגוריות", fc: "תחזית לסוף החודש", merch: "העסקים של החודש", up: "חיובים צפויים בחודש הבא" };
-const ARR_DEFAULT = { flow: ["ins", "cats", "pay", "inst", "bank"], ana: ["week", "cal", "cmp", "merch", "fc", "fix", "burn", "up"], hidden: [] };
+const ARR_NAMES = { bank: "העו״ש שלך", ins: "תובנות", cats: "לאן הלך הכסף", week: "תקציב שבועי", burn: "הוצאה מצטברת", inst: "תשלומים פתוחים", pay: "הארנק שלך", fix: "חיובים קבועים", cal: "החודש במבט", cmp: "הוצאות לפי קטגוריות", fc: "תחזית לסוף החודש", merch: "העסקים של החודש", up: "חיובים צפויים בחודש הבא" };
+const ARR_DEFAULT = { flow: ["ins", "cats", "pay", "inst", "bank"], ana: ["cal", "week", "cmp", "merch", "fc", "fix", "burn", "up"], hidden: [] };
 var layout = null, arranging = false;
 function normLayout(l) {
   if (!l) l = ARR_DEFAULT;
@@ -8342,6 +8362,9 @@ function normLayout(l) {
   Object.keys(ARR_NAMES).forEach(x => { if (!seen.has(x)) (ARR_DEFAULT.flow.includes(x) ? out.flow : out.ana).push(x); });
   if (!(l && l.upAna)) { out.flow = out.flow.filter(x => x !== "up"); out.ana = out.ana.filter(x => x !== "up"); if (!out.hidden.includes("up")) out.ana.push("up"); }
   out.upAna = 1;
+  // the month calendar opens the monthly tab, once, also for a saved order
+  if (!(l && l.calTop)) { const i = out.ana.indexOf("cal"); if (i > 0) { out.ana.splice(i, 1); out.ana.unshift("cal"); } }
+  out.calTop = 1;
   return out;
 }
 try { layout = normLayout(JSON.parse(localStorage.getItem("layout4") || "null")); } catch (e) { layout = normLayout(null); }
@@ -8875,7 +8898,7 @@ function markEmpty() {
 (function anaExtras() {
   const av = $("anaView"); if (!av) return;
   av.insertAdjacentHTML("afterbegin", `<div class="ana-jump" id="anaJump" role="navigation" aria-label="קפיצה לכרטיס"></div><section class="card ana-sum" id="anaSum" hidden><h2>המסקנה של החודש</h2><div id="anaSumRows"></div></section>`);
-  const SHORT = { week: "שבועי", cal: "שעון", cmp: "השוואה", merch: "עסקים", fc: "תחזית", fix: "קבועות", burn: "מצטבר", up: "חודש הבא", ins: "תובנות", cats: "קטגוריות", pay: "אמצעי תשלום", inst: "תשלומים" };
+  const SHORT = { week: "שבועי", cal: "לוח", cmp: "השוואה", merch: "עסקים", fc: "תחזית", fix: "קבועות", burn: "מצטבר", up: "חודש הבא", ins: "תובנות", cats: "קטגוריות", pay: "אמצעי תשלום", inst: "תשלומים" };
   $("anaJump").addEventListener("click", e => {
     const b = e.target.closest("[data-j]"); if (!b) return;
     const el = arrEl(b.dataset.j); if (!el) return;
@@ -11678,7 +11701,7 @@ const TOUR = [
   { t: "#bankCard", card: true, soft: true, opt: true, e: "🏦", h: "העו״ש שלך", b: "מקלידים פעם אחת כמה יש בחשבון, והאתר ממשיך לבד: מה שיורד מהבנק (וגם כרטיס ⚡ דיירקט, מיד), חיוב האשראי ביום החיוב והמשכורת. רואים מראש אם החשבון ייכנס למינוס. ״איך הגעתי לסכום״ מראה את החישוב: מה הקלדת, מה נכנס ויצא מאז, חיובי האשראי והמשכורת, וכל שורה נפתחת לרשימה." },
   { t: "#funCard", opt: true, e: "🎯", h: "אתגרים ותגים", b: "הרמה שלכם עולה עם כל תג, אתגר ויום בלי הוצאות. אתגר שבועי עם כל ימי השבוע, מה אפשר לקנות במה שחסכתם, ו-17 תגים לאסוף." },
   { t: "#flowView > .arr-open", h: "המסך שלכם", b: "המסך מתאים את עצמו אליכם: מזיזים, מסתירים ומעבירים כרטיסים בין הבית ל״חודשי״." },
-  { t: "#tabAna", h: "חודשי", b: "כל הפירוט של החודש: השעון שמראה כמה הוצאתם בכל יום, והחיובים הקבועים שעוד צפויים." },
+  { t: "#tabAna", h: "חודשי", b: "כל הפירוט של החודש: למעלה לוח של החודש, כל יום צבוע לפי כמה הוצאתם בו (לחיצה על יום מראה מה היה בו), והחיובים הקבועים שעוד צפויים." },
   { t: "#navTx", h: "תנועות", b: "כל התנועות לפי ימים. אפשר לחפש, לסנן, ולבחור כמה ביחד כדי לערוך או למחוק." },
   { t: "#days .day-grp", view: "tx", demo: tourTxDemo, enter: tourLift, h: "עריכה, מחיקה וגרירה", b: "לחיצה פותחת קבלה: כמה פעמים הייתם באותו עסק החודש, וגם ↻ שוב היום, ✂️ פיצול ו-👥 מי חייב לי. החלקה הצידה: עריכה או מחיקה. לחיצה ארוכה וגרירה מעבירה ליום אחר." },
   { t: "#tabYear", h: "שנתי", b: "כל השנה בגרף אחד, כדי לראות מגמות. לחיצה על חודש פותחת את הסיכום שלו, עם ▲▼ כמה השתנה מהחודש הקודם." },
@@ -12035,7 +12058,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261222001819";
+const BUILD_ID = "20261222003437";
 let updToast = null;
 async function checkUpdate() {
   try {
