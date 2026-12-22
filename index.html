@@ -2495,6 +2495,10 @@ html.v3 #anaView.rs-month #weekNow, html.v3 #anaView.rs-month .wk-hw { display: 
 html.v3 #anaView.rs-month .wk-hm { display: inline; }
 html.v3 #anaView.rs-month .wk[data-wi]:not(.future) { cursor: pointer; }
 html.v3 #anaView.rs-week .week-now > p { flex-basis: 100%; }
+html.v3 #anaView.rs-week #weekCard.collapsed > #weekNow, html.v3 #anaView.rs-week #weekMore.collapsed > :not(h2) { display: block !important; }
+html.v3 #anaView.rs-week #weekCard.collapsed > .wk-only { display: flex !important; }
+html.v3 #anaView.rs-week #weekCard.collapsed > #weeks { display: none !important; }
+html.v3 #anaView.rs-week #weekCard .fold-btn, #weekMore .fold-btn { display: none; }
 .wk-nav { align-items: center; justify-content: space-between; margin: -2px 0 12px; font-size: .95rem; color: var(--muted); }
 .wk-nav b { color: var(--brand); }
 .wk-arr { direction: ltr; unicode-bidi: isolate; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1.3rem; line-height: 1; cursor: pointer; }
@@ -4289,7 +4293,7 @@ function render() {
   $("monthTitle").textContent = MONTHS[view.m] + " " + view.y;
   const hr = new Date().getHours();
   $("hello").textContent = (hr < 5 ? "לילה טוב" : hr < 12 ? "בוקר טוב" : hr < 17 ? "צהריים טובים" : hr < 21 ? "ערב טוב" : "לילה טוב") + (USER_NAME ? ", " + USER_NAME : "");
-  $("rangeLabel").textContent = startDay === 1 ? "" : dd(start) + " – " + dd(end);
+  $("rangeLabel").textContent = startDay === 1 ? "" : ltr(dd(start) + " – " + dd(end));
   $("next").disabled = today <= end;
   { let k = viewIdx() - 1; while (k >= FIRST_MONTH && hiddenMonths.has(k)) k--; $("prev").disabled = k < FIRST_MONTH; }
 
@@ -5005,7 +5009,7 @@ function renderWeekFocus(f, weeks, income, varTx) {
   const ps = addDays(w.s, -7), upto = w.cur ? daysBetween(w.s, today) : w.days - 1, pe = addDays(ps, Math.min(6, upto));
   let pool = varTx; if (ps < f.start) { try { const [py, pm] = prevYM(view.y, view.m); pool = monthFigures(py, pm).spend.filter(t => !FIXED.has(t.category)).concat(varTx); } catch (e) {} }
   const prev = pool.filter(t => t.date >= ps && t.date <= pe).reduce((a, t) => a + val(t), 0), d = w.spent - prev;
-  $("wkCmp").innerHTML = w.future ? "" : `שבוע קודם${w.cur ? " עד אותו יום" : ""}: <b class="num">${fmt(prev)}</b> · ${Math.abs(d) < 1 ? "בדיוק אותו דבר" : `${w.cur ? "השבוע" : "בשבוע הזה"} <b class="num ${d > 0 ? "up" : "down"}">${fmt(Math.abs(d))}</b> ${d > 0 ? "יותר" : "פחות"}`}`;
+  $("wkCmp").innerHTML = w.future || (Math.abs(prev) < 1 && Math.abs(w.spent) < 1) ? "" : `שבוע קודם${w.cur ? " עד אותו יום" : ""}: <b class="num">${fmt(prev)}</b> · ${Math.abs(d) < 1 ? "בדיוק אותו דבר" : `${w.cur ? "השבוע" : "בשבוע הזה"} <b class="num ${d > 0 ? "up" : "down"}">${fmt(Math.abs(d))}</b> ${d > 0 ? "יותר" : "פחות"}`}`;
 }
 document.addEventListener("click", e => {
   const s = e.target.closest("[data-wstep]"); if (s && wkPick) { wkPick.i = Math.max(0, wkPick.i + +s.dataset.wstep); try { render(); } catch (x) {} return; }
@@ -5643,7 +5647,7 @@ function drawDial() {
     $("calGrid").innerHTML = wd.map(w => `<span class="wd" aria-hidden="true">${w}</span>`).join("") + "<span></span>".repeat(first)
       + c.days.map((x, i) => { const L = x.fut ? 0 : c.lvl(x.v), isT = c.isCurrent && i === todayI;
         return `<button type="button" data-cg="${x.k}" class="${x.fut ? "fut" : "l" + L}${x.v <= 0 && !x.fut ? " z" : ""}${isT ? " td" : ""}${i === selI ? " sel" : ""}" style="${x.fut || isT ? "" : `background:var(--dial-${L})`}"
-          aria-label="${x.d.getDate()} ב${MONTHS[x.d.getMonth()]}: ${x.fut ? "עוד לא הגיע" : x.v > 0 ? fmt(Math.round(x.v)) : "בלי הוצאות"}"><span class="n">${x.d.getDate()}</span><span class="v">${x.fut ? "" : x.v > 0 ? short(x.v) : "✓"}</span></button>`; }).join(""); }
+          aria-label="${x.d.getDate()} ב${MONTHS[x.d.getMonth()]}: ${x.fut ? "עוד לא הגיע" : x.v > 0 ? fmt(Math.round(x.v)) : "בלי הוצאות"}"><span class="n">${x.d.getDate() === 1 && i > 0 ? "1." + (x.d.getMonth() + 1) : x.d.getDate()}</span><span class="v">${x.fut ? "" : x.v > 0 ? short(x.v) : "✓"}</span></button>`; }).join(""); }
   const sel = c.days[selI], dv = $("dialV");
   if (!sel) { $("dialD").textContent = "בחרו יום"; dv.textContent = ""; }
   else { $("dialD").textContent = `יום ${WEEKDAYS[sel.d.getDay()]}, ${sel.d.getDate()}.${sel.d.getMonth() + 1}`;
@@ -6902,10 +6906,11 @@ function renderMonthTiles(months) {
   const box = $("yMo"); if (!box) return;
   const by = new Map(months.map(x => [x.m, x])), cur = today.getFullYear() * 12 + today.getMonth();
   box.innerHTML = MONTHS.map((name, m) => { const x = by.get(m), k = yearSel * 12 + m;
-    if (!x || k > cur) return `<div class="ym none"><span>${name.slice(0, 3)}׳</span><b>—</b></div>`;
+    const sh = name.length <= 4 ? name : name.slice(0, 3) + "׳";
+    if (!x || k > cur) return `<div class="ym none"><span>${sh}</span><b>—</b></div>`;
     const net = x.income - x.expense, r = x.income > 0 ? net / x.income : (net >= 0 ? 0 : -1);
     const lvl = net < 0 ? "n" : r >= .3 ? "p2" : "p1";
-    return `<button type="button" class="ym ${lvl} ${k === cur ? "now" : ""}" data-mo="${k}" aria-label="${name}: ${net >= 0 ? "נשאר" : "חסר"} ${fmt(Math.abs(net))}"><span>${name.slice(0, 3)}׳</span><b class="num">${ltr((net >= 0 ? "+" : "−") + kfmt(Math.abs(net)))}</b></button>`; }).join("");
+    return `<button type="button" class="ym ${lvl} ${k === cur ? "now" : ""}" data-mo="${k}" aria-label="${name}: ${net >= 0 ? "נשאר" : "חסר"} ${fmt(Math.abs(net))}"><span>${sh}</span><b class="num">${Math.abs(net) < 1 ? "0" : ltr((net >= 0 ? "+" : "−") + kfmt(Math.abs(net)))}</b></button>`; }).join("");
   box.onclick = e => { const r = e.target.closest("[data-mo]"); if (!r) return; const kk = +r.dataset.mo; openGaugeInfo(Math.floor(kk / 12), kk % 12, true); };
 }
 function niceStep(max) {
@@ -6922,7 +6927,7 @@ function renderMonthsChart(months) {
     return `<button type="button" class="ych-c" data-mo="${x.y * 12 + x.m}" aria-label="${MONTHS[x.m]}: נכנס ${fmt(x.income)}, יצא ${fmt(x.expense)}, ${net >= 0 ? "נשאר" : "חסר"} ${fmt(Math.abs(net))}">
       <b class="ych-n num ${net >= 0 ? "p" : "n"}">${net >= 0 ? "+" : "−"}${k(net)}</b>
       <span class="ych-b"><i class="in" style="height:${h(x.income)}"></i><i class="out" style="height:${h(x.expense)}"></i></span>
-      <span class="ych-m">${MONTHS[x.m].slice(0, 3)}׳</span></button>`; }).join("")}</div><p class="chart-hint">למעלה: כמה נשאר בכל חודש · לחיצה על חודש פותחת אותו</p>`;
+      <span class="ych-m">${MONTHS[x.m].length <= 4 ? MONTHS[x.m] : MONTHS[x.m].slice(0, 3) + "׳"}</span></button>`; }).join("")}</div><p class="chart-hint">למעלה: כמה נשאר בכל חודש · לחיצה על חודש פותחת אותו</p>`;
   const row = box.querySelector(".ych"); if (row) row.scrollLeft = 0;
   chartAlt(box, "הכנסות מול הוצאות לפי חודש");
   box.onclick = e => { const r = e.target.closest("[data-mo]"); if (!r) return; const kk = +r.dataset.mo; openGaugeInfo(Math.floor(kk / 12), kk % 12, true); };
@@ -8622,7 +8627,7 @@ applyLayout();
 const FOLDED_BY_DEFAULT = ["חודש מול חודש", "לוח ההוצאות של השנה", "מה אם הייתי מוציא פחות"];
 function readFolds() { try { return JSON.parse(localStorage.getItem("folds") || "{}"); } catch (e) { return {}; } }
 document.querySelectorAll(".card > h2").forEach(h => {
-  const card = h.parentElement, key = h.textContent.replace(/\s+/g, " ").trim().slice(0, 40);
+  const card = h.parentElement, key = (h.querySelector(".wk-hw") || h).textContent.replace(/\s+/g, " ").trim().slice(0, 40);
   const main = document.createElement("span"); main.className = "fold-main";
   while (h.firstChild) main.appendChild(h.firstChild);
   const btn = document.createElement("button"); btn.type = "button"; btn.className = "fold-btn";
@@ -12212,7 +12217,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261223004200";
+const BUILD_ID = "20261223010500";
 let updToast = null;
 async function checkUpdate() {
   try {
