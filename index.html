@@ -2465,9 +2465,58 @@ html.v3 .rseg { display: flex; gap: 4px; padding: 4px; margin: 6px 0 12px; borde
 html.v3 .rseg button { flex: 1; border: 0; background: none; padding: 9px 4px; border-radius: 12px; font: inherit; font-size: .9rem; font-weight: 700; color: var(--muted); cursor: pointer; }
 html.v3 .rseg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgba(0, 0, 0, .06); }
 html.v3 #tabYear { display: none !important; }
-html.v3 #anaView.rs-week > :not(#weekCard) { display: none !important; }
+#catSheetBg.cpage { background: var(--v3bg, var(--bg)); align-items: stretch; }
+#catSheetBg.cpage .sheet { max-height: none !important; height: 100%; max-width: 640px; border-radius: 0 !important; background: var(--v3bg, var(--bg)); padding-top: calc(env(safe-area-inset-top, 0px) + 14px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); box-shadow: none; }
+#catSheetBg.cpage .sheet::before { display: none; }
+#catSheetBg.cpage .sheet > h3 { font-size: 1.35rem; }
+#catSheetBg.cpage #catInfo { background: var(--v3card, var(--surface)); border-radius: 22px; padding: 16px; box-shadow: 0 2px 10px color-mix(in srgb, var(--ink) 5%, transparent); }
+#catSheetBg.cpage #catSheetList { margin-top: 14px; background: var(--v3card, var(--surface)); border-radius: 22px; padding: 4px 14px 10px; }
+#catSheetBg.cpage #catSheetList .day-head { background: transparent; box-shadow: none; position: static; }
+.ci-sub { margin: 4px 0 10px; color: var(--muted); font-size: .88rem; }
+.ymo-card { display: none; }
+html.v3 .ymo-card { display: block; }
+html.v3 #yChartCard { display: none; }
+.ymo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ym { border: 0; border-radius: 16px; padding: 12px 12px 10px; text-align: start; font: 600 .85rem var(--font-body); color: var(--ink); display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+.ym b { font-size: 1.05rem; font-weight: 800; }
+.ym.p1 { background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
+.ym.p2 { background: color-mix(in srgb, var(--good) 26%, var(--surface)); }
+.ym.n { background: color-mix(in srgb, var(--bad) 16%, var(--surface)); }
+.ym.n b { color: var(--bad); }
+.ym.none { background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--muted); cursor: default; }
+.ym.none b { font-weight: 600; }
+.ym.now { box-shadow: inset 0 0 0 2px var(--brand); }
+html.v3 #anaView.rs-week > :not(#weekCard):not(#weekMore) { display: none !important; }
+html.v3 #anaView.rs-week > #weekMore { display: block !important; }
+#weekMore, .wk-only, .wk-hm { display: none; }
+html.v3 #anaView.rs-week .wk-only { display: flex; }
+html.v3 #anaView.rs-week #weeks { display: none; }
+html.v3 #anaView.rs-month #weekNow, html.v3 #anaView.rs-month .wk-hw { display: none; }
+html.v3 #anaView.rs-month .wk-hm { display: inline; }
+html.v3 #anaView.rs-month .wk[data-wi]:not(.future) { cursor: pointer; }
+html.v3 #anaView.rs-week .week-now > p { flex-basis: 100%; }
+.wk-nav { align-items: center; justify-content: space-between; margin: -2px 0 12px; font-size: .95rem; color: var(--muted); }
+.wk-nav b { color: var(--brand); }
+.wk-arr { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.wk-arr:disabled { opacity: .3; cursor: default; }
+.wk-days { align-items: flex-end; gap: 8px; height: 140px; margin-top: 16px; }
+.wk-days > div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; font-size: .78rem; color: var(--muted); }
+.wk-days i { width: 100%; max-width: 34px; border-radius: 8px; background: var(--brand); }
+.wk-days em { font-style: normal; font-size: .72rem; color: var(--ink); font-weight: 600; min-height: 1em; }
+.wk-days .hi i { background: #e0663a; }
+.wk-days .fut i { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.wk-days .td span { color: var(--ink); font-weight: 700; }
+.wk-tx .wt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.wk-tx .wt:first-child { border-top: 0; }
+.wk-tx .n { display: flex; flex-direction: column; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-tx .n small { color: var(--muted); font-weight: 400; font-size: .78rem; }
+.wk-tx .d { color: var(--muted); font-size: .85rem; }
+.wk-tx .a { font-weight: 700; min-width: 4.5em; text-align: end; }
+.wk-cmp { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+.wk-cmp:empty { display: none; }
+.wk-cmp .up { color: var(--bad); } .wk-cmp .down { color: var(--good); }
+html.v3 #anaView.rs-month > #weekCard { display: block !important; }
 html.v3 #anaView.rs-week > #weekCard { display: block !important; }
-html.v3 #anaView.rs-month > #weekCard { display: none !important; }
 /* settings, like the iPhone's: a white card with your name, filled colour icons, short rows */
 html.v3 .set-prof { background: var(--surface); color: var(--ink); box-shadow: 0 8px 26px rgba(60, 40, 140, .07); border: 1px solid var(--v3edge); }
 html.v3 .set-prof .av { background: linear-gradient(140deg, var(--g1), var(--g2)); color: #fff; border: 0; width: 58px; height: 58px; }
@@ -3149,9 +3198,16 @@ function makeSupaAdapter(uid) {
     <p class="up-note">התשלום הבא בכל עסקה בתשלומים, וההוצאות הקבועות שחוזרות כל חודש. הכסף הזה כבר תפוס לחודש הבא, שמתחיל ביום החיוב שקבעתם בהגדרות.</p>
   </section>
   <section class="card" id="weekCard" data-k="week">
-    <h2>תקציב שבועי להוצאות משתנות <span class="side num" id="weekBudget"></span></h2>
+    <h2><span class="wk-hw">תקציב שבועי להוצאות משתנות</span><span class="wk-hm">כמה יצא בכל שבוע</span> <span class="side num" id="weekBudget"></span></h2>
+    <div class="wk-nav wk-only" id="wkNav"></div>
     <div id="weekNow"></div>
+    <div class="wk-days wk-only" id="wkDays"></div>
     <div class="weeks" id="weeks"></div>
+  </section>
+  <section class="card wk-more" id="weekMore" hidden>
+    <h2>מה יצא השבוע <span class="side num" id="wkTxSum"></span></h2>
+    <div class="wk-tx" id="wkTx"></div>
+    <p class="wk-cmp" id="wkCmp"></p>
   </section>
   <section class="card" id="burnCard" data-k="burn">
     <h2>הוצאה מצטברת מול התוכנית <span class="side num" id="burnSide"></span></h2>
@@ -3201,7 +3257,12 @@ function makeSupaAdapter(uid) {
       <div class="ytile"><div class="k"><i class="dot" style="background:var(--s3)"></i>נשאר</div><div class="v num" id="yLeft">—</div></div>
     </div>
 
-    <section class="card">
+    <section class="card ymo-card" id="yMoCard">
+      <h2>כל חודש במבט</h2>
+      <div class="ymo" id="yMo"></div>
+      <p class="chart-hint">ירוק: נשאר כסף (כהה יותר = נשאר יותר) · אדום: יצא יותר ממה שנכנס · לחיצה על חודש פותחת אותו</p>
+    </section>
+    <section class="card" id="yChartCard">
       <h2>הכנסות מול הוצאות לפי חודש</h2>
       <div class="legend"><span><i class="dot" style="background:var(--s1)"></i>הכנסות</span><span><i class="dot" style="background:var(--s2)"></i>הוצאות</span></div>
       <div class="chart-box" id="monthsChart"></div>
@@ -4903,11 +4964,53 @@ function renderWeeks(f, income, fixed, isCurrent, isFuture) {
   } else {
     $("weekNow").innerHTML = "";
   }
-  $("weeks").innerHTML = weeks.map(w => `<div class="wk ${w.cur ? "cur" : ""} ${w.future ? "future" : ""}">
+  renderWeekFocus(f, weeks, income, varTx);
+  $("weeks").innerHTML = weeks.map((w, i) => `<div class="wk ${w.cur ? "cur" : ""} ${w.future ? "future" : ""}" data-wi="${i}">
       <span class="d num"><bdi dir="ltr">${dd(w.s)}–${dd(w.e)}</bdi></span>
       ${income ? meter(w.spent, w.budget) : meter(w.spent, Math.max(...weeks.map(x => x.spent), 1), true)}
       <span class="s num">${w.future ? "" : fmt(w.spent)}</span></div>`).join("");
 }
+// "שבוע" in ניתוח: one week at a time, its days, what went out and the week before
+let wkPick = null; // {key, i}
+function kfmt(v) { v = Math.round(v); return Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1).replace(/\.0$/, "") + "K" : String(v); }
+function renderWeekFocus(f, weeks, income, varTx) {
+  const key = view.y * 12 + view.m;
+  let def = weeks.findIndex(w => w.cur); if (def < 0) { def = weeks.length - 1; while (def > 0 && weeks[def].future) def--; }
+  if (!wkPick || wkPick.key !== key || wkPick.i >= weeks.length) wkPick = { key, i: def };
+  const i = wkPick.i, w = weeks[i];
+  { const wc = $("weekCard"), wm = $("weekMore"); if (wc && wm && wc.nextElementSibling !== wm) wc.after(wm); }
+  const val = t => t.refund ? -t.amount : t.amount;
+  $("wkNav").innerHTML = `<button type="button" class="wk-arr" data-wstep="-1" aria-label="השבוע הקודם" ${i === 0 ? "disabled" : ""}>›</button>
+    <span class="num"><bdi dir="ltr">${dd(w.s)}–${dd(w.e)}</bdi>${w.cur ? ` · <b>השבוע</b>` : ""}</span>
+    <button type="button" class="wk-arr" data-wstep="1" aria-label="השבוע הבא" ${i === weeks.length - 1 ? "disabled" : ""}>‹</button>`;
+  // the big line for the picked week (the current week keeps its own words)
+  if (income && !w.cur) {
+    const left = w.budget - w.spent;
+    $("weekNow").innerHTML = w.future ? `<p class="note" style="margin:0">השבוע הזה עוד לא התחיל. התקציב שלו: <b class="num">${fmt(w.budget)}</b></p>` :
+      `<div class="week-now"><div><div class="note">${left >= 0 ? "נשאר בשבוע הזה" : "חרגת בשבוע הזה ב-"}</div><div class="left num ${left < 0 ? "neg" : ""}">${fmt(Math.abs(left))}</div></div>
+      <p class="note num">הוצאת ${fmt(w.spent)} מתוך ${fmt(w.budget)}</p></div>${meter(w.spent, w.budget)}`;
+  }
+  // a bar a day
+  const days = []; for (let d = new Date(w.s); d <= w.e; d = addDays(d, 1)) days.push(new Date(d));
+  const per = days.map(d => varTx.filter(t => t.date.getTime() === d.getTime() || (t.date >= d && t.date < addDays(d, 1))).reduce((a, t) => a + val(t), 0));
+  const mx = Math.max(1, ...per), dayBudget = income ? w.budget / w.days : 0;
+  $("wkDays").innerHTML = days.map((d, k) => { const fut = d > today, v = Math.max(0, per[k]), isT = d.getTime() === today.getTime();
+    return `<div class="${fut ? "fut" : ""} ${isT ? "td" : ""} ${dayBudget && v > dayBudget ? "hi" : ""}"><em class="num">${!fut && v >= 1 ? kfmt(v) : ""}</em><i style="height:${fut || v < 1 ? 4 : Math.max(8, v / mx * 100)}%"></i><span>${"אבגדהוש"[d.getDay()]}׳</span></div>`; }).join("");
+  // what went out, newest first
+  const tx = varTx.filter(t => t.date >= w.s && t.date <= w.e).sort((a, b) => b.date - a.date || b.order - a.order);
+  $("wkTxSum").textContent = tx.length ? fmtA(tx.reduce((a, t) => a + val(t), 0)) : "";
+  $("wkTx").innerHTML = tx.length ? tx.slice(0, 30).map(t => `<div class="wt">${catIcon(t.category, true)}<span class="n">${esc(t.merchant || t.category)}<small>${esc(t.category)}</small></span><span class="d">${"אבגדהוש"[t.date.getDay()]}׳</span><span class="a num">${t.refund ? ltr("+" + fmtA(t.amount)) : fmtA(t.amount)}</span></div>`).join("") + (tx.length > 30 ? `<p class="note">ועוד ${tx.length - 30}</p>` : "")
+    : `<p class="note" style="margin:0">${w.future ? "השבוע הזה עוד לא התחיל." : "לא יצאו הוצאות משתנות בשבוע הזה."}</p>`;
+  // against the week before, at the same point of the week
+  const ps = addDays(w.s, -7), upto = w.cur ? daysBetween(w.s, today) : w.days - 1, pe = addDays(ps, Math.min(6, upto));
+  let pool = varTx; if (ps < f.start) { try { const [py, pm] = prevYM(view.y, view.m); pool = monthFigures(py, pm).spend.filter(t => !FIXED.has(t.category)).concat(varTx); } catch (e) {} }
+  const prev = pool.filter(t => t.date >= ps && t.date <= pe).reduce((a, t) => a + val(t), 0), d = w.spent - prev;
+  $("wkCmp").innerHTML = w.future ? "" : `שבוע קודם${w.cur ? " עד אותו יום" : ""}: <b class="num">${fmt(prev)}</b> · ${Math.abs(d) < 1 ? "בדיוק אותו דבר" : `${w.cur ? "השבוע" : "בשבוע הזה"} <b class="num ${d > 0 ? "up" : "down"}">${fmt(Math.abs(d))}</b> ${d > 0 ? "יותר" : "פחות"}`}`;
+}
+document.addEventListener("click", e => {
+  const s = e.target.closest("[data-wstep]"); if (s && wkPick) { wkPick.i = Math.max(0, wkPick.i + +s.dataset.wstep); try { render(); } catch (x) {} return; }
+  const r = e.target.closest("#anaView.rs-month .wk[data-wi]"); if (r && wkPick) { wkPick.i = +r.dataset.wi; rangeMode = "week"; showView("ana"); }
+});
 function meter(v, max, neutral) {
   const p = max > 0 ? Math.min(100, v / max * 100) : (v > 0 ? 100 : 0);
   const cls = neutral ? "" : (v > max ? "over" : p > 80 ? "mid" : "");
@@ -6788,11 +6891,23 @@ function renderYear() {
   $("yInc").textContent = fmt(inc); $("yExp").textContent = fmt(exp); $("yLeft").textContent = fmt(left);
 
   renderMonthsChart(months);
+  renderMonthTiles(months);
   renderDonut(months);
   renderHighlights(months);
   try { renderHeatmap(); renderWhatIf(); renderCompare(); } catch (e) { console.error(e); }
 }
 
+// "שנה": twelve tiles, one a month, coloured by what was left
+function renderMonthTiles(months) {
+  const box = $("yMo"); if (!box) return;
+  const by = new Map(months.map(x => [x.m, x])), cur = today.getFullYear() * 12 + today.getMonth();
+  box.innerHTML = MONTHS.map((name, m) => { const x = by.get(m), k = yearSel * 12 + m;
+    if (!x || k > cur) return `<div class="ym none"><span>${name.slice(0, 3)}׳</span><b>—</b></div>`;
+    const net = x.income - x.expense, r = x.income > 0 ? net / x.income : (net >= 0 ? 0 : -1);
+    const lvl = net < 0 ? "n" : r >= .3 ? "p2" : "p1";
+    return `<button type="button" class="ym ${lvl} ${k === cur ? "now" : ""}" data-mo="${k}" aria-label="${name}: ${net >= 0 ? "נשאר" : "חסר"} ${fmt(Math.abs(net))}"><span>${name.slice(0, 3)}׳</span><b class="num">${ltr((net >= 0 ? "+" : "−") + kfmt(Math.abs(net)))}</b></button>`; }).join("");
+  box.onclick = e => { const r = e.target.closest("[data-mo]"); if (!r) return; const kk = +r.dataset.mo; openGaugeInfo(Math.floor(kk / 12), kk % 12, true); };
+}
 function niceStep(max) {
   const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
@@ -6990,6 +7105,8 @@ function renderCatInfo() {
   const cap = capFor(cat);
   box.style.setProperty("--h", hue);
   box.innerHTML = `<div class="ci-top"><span class="v num">${fmt(now)}</span>${before > 0 || now > 0 ? `<span class="d ${d > 0 ? "up" : "down"}">${Math.abs(d) < 1 ? "כמו ב" + MONTHS[pm] : `<bdi>${d > 0 ? "▲" : "▼"} ${fmt(Math.abs(d))}</bdi> ${d > 0 ? "יותר" : "פחות"} מב${MONTHS[pm]}`}</span>` : ""}</div>
+    ${(() => { const pv = vals.slice(0, -1), n = spend.filter(t => !t.refund).length; const avg = pv.length ? pv.reduce((a, b) => a + b, 0) / pv.length : 0;
+      return `<p class="ci-sub">${n ? nOf(n, "קנייה אחת", "קניות") + " ב" + MONTHS[m] : "אין קניות ב" + MONTHS[m]}${pv.length && avg >= 1 ? ` · ממוצע ${pv.length === 1 ? "בחודש הקודם" : pv.length + " החודשים הקודמים"}: <b class="num">${fmt(avg)}</b>` : ""}</p>`; })()}
     <div class="ci-bars">${months.map(([yy, mm], i) => `<div class="${yy === y && mm === m ? "cur" : ""}"><em>${vals[i] >= 1000 ? (vals[i] / 1000).toFixed(1) + "K" : Math.round(vals[i])}</em><i style="height:${Math.max(4, vals[i] / mx * 100)}%;animation-delay:${i * 60}ms"></i><span>${MONTHS[mm].slice(0, 3)}</span></div>`).join("")}</div>
     ${top.length ? `<p class="ci-h">איפה הוצאת הכי הרבה</p><div class="ci-m">${top.map(([n, o]) => `<span class="n">${esc(n)} <small>· ${o.n === 1 ? "פעם אחת" : o.n + " פעמים"}</small></span><span class="a">${fmt(o.a)}</span><span class="b"><i style="width:${(o.a / tmax * 100).toFixed(1)}%"></i></span>`).join("")}</div>` : ""}
     <div class="ci-cap"><span>${cap ? `תקרה ל${MONTHS[m]}: <b>${fmt(cap)}</b> · ${now >= cap ? `<b style="color:var(--bad)">עברת ב-${fmt(now - cap)}</b>` : `נשארו <b>${fmt(cap - now)}</b>`}` : "אין תקרה לקטגוריה הזו"}</span><button type="button" id="ciCap">${cap ? "עריכה" : "הוספת תקרה"}</button></div>
@@ -7006,6 +7123,7 @@ function openCatSheet(label) {
 function closeCatSheet() { catSheet = null; $("catSheetBg").hidden = true; openTx = null; confirmTx = null; }
 function renderCatSheet() {
   if (!catSheet) return;
+  $("catSheetBg").classList.toggle("cpage", !!catSheet.info && document.documentElement.classList.contains("v3"));
   renderCatInfo();
   const months = catSheet.months ? catSheet.months.map(k => ({ f: monthFigures(Math.floor(k / 12), k % 12) })) : yearMonths(yearSel);
   const list = months.flatMap(x => x.f.spend).filter(t => catSheet.names.includes(t.category))
@@ -11740,7 +11858,7 @@ const TOUR = [
   { t: "#tabAna", h: "ניתוח", b: "כל הפירוט של החודש: למעלה לוח של החודש, כל יום צבוע לפי כמה הוצאתם בו (לחיצה על יום מראה מה היה בו), והחיובים הקבועים שעוד צפויים." },
   { t: "#navTx", h: "תנועות", b: "כל התנועות לפי ימים. אפשר לחפש, לסנן, ולבחור כמה ביחד כדי לערוך או למחוק." },
   { t: "#days .day-grp", view: "tx", demo: tourTxDemo, enter: tourLift, h: "עריכה, מחיקה וגרירה", b: "לחיצה פותחת קבלה: כמה פעמים הייתם באותו עסק החודש, וגם ↻ שוב היום, ✂️ פיצול ו-👥 מי חייב לי. החלקה הצידה: עריכה או מחיקה. לחיצה ארוכה וגרירה מעבירה ליום אחר." },
-  { t: "#tabAna", h: "ניתוח: שבוע, חודש ושנה", b: "בלשונית ״ניתוח״ יש למעלה מתג: שבוע (רק התקציב השבועי), חודש (כל הפירוט של החודש, ושם היא תמיד נפתחת) ושנה. כל השנה בגרף אחד, כדי לראות מגמות. לחיצה על חודש פותחת את הסיכום שלו, עם ▲▼ כמה השתנה מהחודש הקודם." },
+  { t: "#tabAna", h: "ניתוח: שבוע, חודש ושנה", b: "בלשונית ״ניתוח״ יש למעלה מתג. שבוע: התקציב השבועי, כמה יצא בכל יום ומה יצא, עם חיצים לשבוע קודם. חודש: כל הפירוט של החודש, וכמה יצא בכל שבוע (שם היא תמיד נפתחת). שנה: ריבוע לכל חודש, ירוק כשנשאר כסף ואדום כשחסר. לחיצה על חודש פותחת את הסיכום שלו, ולחיצה על קטגוריה פותחת את הדף שלה." },
   { t: "#tabAdmin", h: "הגדרות", b: "כאן מתאימים את האתר אליכם, בקבוצות קצרות. בואו נציץ." },
   { t: "#setMenu .set-prof", view: "admin", h: "הכרטיס שלך", b: "הסיכום שלכם, הכפתור לסיור הזה (אם תרצו לחזור עליו), וחיפוש בהגדרות." },
   { t: '#setMenu [data-g="money"]', view: "admin", h: "הכסף שלי", b: "המשכורת של כל חודש, יעד החיסכון והחודשים שמופיעים באתר." },
@@ -12094,7 +12212,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261222233000";
+const BUILD_ID = "20261223001500";
 let updToast = null;
 async function checkUpdate() {
   try {
