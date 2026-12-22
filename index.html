@@ -2465,6 +2465,9 @@ html.v3 .rseg { display: flex; gap: 4px; padding: 4px; margin: 6px 0 12px; borde
 html.v3 .rseg button { flex: 1; border: 0; background: none; padding: 9px 4px; border-radius: 12px; font: inherit; font-size: .9rem; font-weight: 700; color: var(--muted); cursor: pointer; }
 html.v3 .rseg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgba(0, 0, 0, .06); }
 html.v3 #tabYear { display: none !important; }
+html.v3 #anaView.rs-week > :not(#weekCard) { display: none !important; }
+html.v3 #anaView.rs-week > #weekCard { display: block !important; }
+html.v3 #anaView.rs-month > #weekCard { display: none !important; }
 /* settings, like the iPhone's: a white card with your name, filled colour icons, short rows */
 html.v3 .set-prof { background: var(--surface); color: var(--ink); box-shadow: 0 8px 26px rgba(60, 40, 140, .07); border: 1px solid var(--v3edge); }
 html.v3 .set-prof .av { background: linear-gradient(140deg, var(--g1), var(--g2)); color: #fff; border: 0; width: 58px; height: 58px; }
@@ -6706,6 +6709,8 @@ function showView(v) {
   { const v3 = document.documentElement.classList.contains("v3"), seg = $("rangeSeg");
     if (seg) { seg.hidden = !v3 || (v !== "ana" && v !== "year"); if (v === "year") rangeMode = "year"; else if (v === "ana" && rangeMode === "year") rangeMode = "month";
       seg.querySelectorAll("[data-rs]").forEach(b => b.setAttribute("aria-selected", b.dataset.rs === rangeMode)); }
+    // week shows only the weekly budget; month shows everything but it
+    $("anaView").classList.toggle("rs-week", v3 && rangeMode === "week"); $("anaView").classList.toggle("rs-month", v3 && rangeMode !== "week");
     if (v3) $("tabAna").setAttribute("aria-pressed", v === "ana" || v === "year"); }
   if (v === "admin") { if (!adminDirty.sal) renderSal(); renderAdminLists(); try { renderMonths(); } catch (e) {} try { if (!wasAdmin) setGo(null, { quiet: true, keepScroll: true }); else renderSetMenu(); } catch (e) {} }
   if (v === "year") renderYear();
@@ -6721,12 +6726,11 @@ window.addEventListener("resize", setHeadH);
 $("navHome").onclick = () => { homeTap = true; showView("flow"); };
 $("navTx").onclick = () => { if (filterCat || filterAcc) { filterCat = null; filterAcc = null; render(); } showView("tx"); };
 $("tabYear").onclick = () => showView("year");
-$("tabAna").onclick = () => { if (rangeMode === "year" && document.documentElement.classList.contains("v3")) { showView("year"); return; } showView("ana"); };
+$("tabAna").onclick = () => { rangeMode = "month"; showView("ana"); };
 var rangeMode = "month";
 $("rangeSeg").addEventListener("click", e => { const b = e.target.closest("[data-rs]"); if (!b) return; const m = b.dataset.rs; rangeMode = m;
   if (m === "year") { showView("year"); return; }
-  showView("ana");
-  if (m === "week") setTimeout(() => { const w = $("weekCard"); if (w && !w.hidden) { const top = w.getBoundingClientRect().top + scrollY - ((parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--head-h")) || 0) + 64); window.scrollTo({ top, behavior: "smooth" }); } }, 60); });
+  showView("ana"); });
 // the tab's name in the iSpend 3 look
 if (document.documentElement.classList.contains("v3")) { const t = [...$("tabAna").childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (t) t.textContent = "ניתוח"; }
 
@@ -11736,7 +11740,7 @@ const TOUR = [
   { t: "#tabAna", h: "ניתוח", b: "כל הפירוט של החודש: למעלה לוח של החודש, כל יום צבוע לפי כמה הוצאתם בו (לחיצה על יום מראה מה היה בו), והחיובים הקבועים שעוד צפויים." },
   { t: "#navTx", h: "תנועות", b: "כל התנועות לפי ימים. אפשר לחפש, לסנן, ולבחור כמה ביחד כדי לערוך או למחוק." },
   { t: "#days .day-grp", view: "tx", demo: tourTxDemo, enter: tourLift, h: "עריכה, מחיקה וגרירה", b: "לחיצה פותחת קבלה: כמה פעמים הייתם באותו עסק החודש, וגם ↻ שוב היום, ✂️ פיצול ו-👥 מי חייב לי. החלקה הצידה: עריכה או מחיקה. לחיצה ארוכה וגרירה מעבירה ליום אחר." },
-  { t: "#tabAna", h: "ניתוח: שבוע, חודש ושנה", b: "בלשונית ״ניתוח״ יש למעלה מתג: שבוע (התקציב השבועי), חודש (כל הפירוט של החודש) ושנה. כל השנה בגרף אחד, כדי לראות מגמות. לחיצה על חודש פותחת את הסיכום שלו, עם ▲▼ כמה השתנה מהחודש הקודם." },
+  { t: "#tabAna", h: "ניתוח: שבוע, חודש ושנה", b: "בלשונית ״ניתוח״ יש למעלה מתג: שבוע (רק התקציב השבועי), חודש (כל הפירוט של החודש, ושם היא תמיד נפתחת) ושנה. כל השנה בגרף אחד, כדי לראות מגמות. לחיצה על חודש פותחת את הסיכום שלו, עם ▲▼ כמה השתנה מהחודש הקודם." },
   { t: "#tabAdmin", h: "הגדרות", b: "כאן מתאימים את האתר אליכם, בקבוצות קצרות. בואו נציץ." },
   { t: "#setMenu .set-prof", view: "admin", h: "הכרטיס שלך", b: "הסיכום שלכם, הכפתור לסיור הזה (אם תרצו לחזור עליו), וחיפוש בהגדרות." },
   { t: '#setMenu [data-g="money"]', view: "admin", h: "הכסף שלי", b: "המשכורת של כל חודש, יעד החיסכון והחודשים שמופיעים באתר." },
@@ -12090,7 +12094,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261222231813";
+const BUILD_ID = "20261222233000";
 let updToast = null;
 async function checkUpdate() {
   try {
