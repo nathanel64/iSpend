@@ -4298,7 +4298,7 @@ function render() {
   $("monthTitle").textContent = MONTHS[view.m] + " " + view.y;
   const hr = new Date().getHours();
   $("hello").textContent = (hr < 5 ? "לילה טוב" : hr < 12 ? "בוקר טוב" : hr < 17 ? "צהריים טובים" : hr < 21 ? "ערב טוב" : "לילה טוב") + (USER_NAME ? ", " + USER_NAME : "");
-  $("rangeLabel").textContent = startDay === 1 ? "" : ltr(dd(start) + " – " + dd(end));
+  $("rangeLabel").textContent = startDay === 1 ? "" : dd(start) + " – " + dd(end);
   $("next").disabled = today <= end;
   { let k = viewIdx() - 1; while (k >= FIRST_MONTH && hiddenMonths.has(k)) k--; $("prev").disabled = k < FIRST_MONTH; }
 
@@ -5412,7 +5412,7 @@ function recapWeek() {
   const vals = []; for (let x = new Date(a); x <= b; x.setDate(x.getDate() + 1)) vals.push({ label: WEEKDAYS[x.getDay()], v: days.get(iso(x)) || 0, tick: true });
   const mx = Math.max(...vals.map(v => v.v)); vals.forEach(v => { if (v.v === mx && mx > 0) v.hi = true; });
   const tiles = [
-    { type: "hero", k: "יצא בשבוע שעבר", v: Math.round(total), sub: `${buys.length} רכישות · ${ltr(dd(a) + "–" + dd(b))}` },
+    { type: "hero", k: "יצא בשבוע שעבר", v: Math.round(total), sub: `${buys.length} רכישות · ${dd(a)}–${dd(b)}` },
     ptotal > 0 ? { e: d > 0 ? "📈" : "📉", k: "לעומת השבוע שלפניו", v: `${d > 0 ? "▲" : "▼"} ${fmt(Math.abs(d))}`, tone: rcTone(d), sub: `${d > 0 ? "יותר" : "פחות"} מ-${fmt(ptotal)}` } : null,
     { e: "🌿", k: "ימים בלי הוצאות", v: `${7 - days.size} <small>מתוך 7</small>`, tone: days.size < 7 ? "" : "good" },
     cats.length ? { type: "bars", k: "על מה", rows: cats.slice(0, 4).map(([cat, v]) => ({ cat, v })) } : null,
@@ -6220,7 +6220,7 @@ function weekSlides() {
   const days = new Map(); wk.forEach(t => { if (!t.refund && !t.gen && !FIXED.has(t.category)) days.set(iso(t.date), (days.get(iso(t.date)) || 0) + t.amount); });
   const clean = 7 - days.size, top = [...days.entries()].sort((x, y) => y[1] - x[1])[0];
   const slides = [];
-  slides.push({ h: 262, html: `<div class="w-k">השבוע שעבר · ${ltr(dd(a) + "–" + dd(b))}</div><div class="w-big num">${fmt(total)}</div><div class="w-sub">יצאו ב-${buys.length} רכישות${clean > 0 ? ` · ${clean === 1 ? "יום אחד" : clean + " ימים"} בלי הוצאות משתנות` : ""}</div>` });
+  slides.push({ h: 262, html: `<div class="w-k">השבוע שעבר · ${dd(a)}–${dd(b)}</div><div class="w-big num">${fmt(total)}</div><div class="w-sub">יצאו ב-${buys.length} רכישות${clean > 0 ? ` · ${clean === 1 ? "יום אחד" : clean + " ימים"} בלי הוצאות משתנות` : ""}</div>` });
   slides.push({ h: hue, html: `<div class="w-ic"><svg viewBox="0 0 24 24"><path d="${ICONS[ic] || ICONS.tag}"/></svg></div><div class="w-k">הכי הרבה הלך על</div><div class="w-mid">${esc(tc)}</div><div class="w-sub num">${fmt(tv)} · ${total > 0 ? Math.round(tv / total * 100) : 0}% מהשבוע</div>` });
   const d = total - ptotal;
   slides.push({ h: d > 0 ? 8 : 152, html: `<div class="w-k">לעומת השבוע שלפניו</div><div class="w-big num">${d > 0 ? "▲" : "▼"} ${fmt(Math.abs(d))}</div><div class="w-sub">${d > 0 ? "יותר" : "פחות"} מ-${fmt(ptotal)} בשבוע של ${dd(a2)}${top ? ` · היום הכי יקר: ${WEEKDAYS[parseDate(top[0]).getDay()]} (${fmt(top[1])})` : ""}</div>` });
@@ -7951,7 +7951,7 @@ function openPayslip() {
   if (inst.length) { L.push({ k: "main", t: "תשלומים", v: sum(inst), c: "minus" }); byCat(inst).forEach(([n, v]) => L.push({ k: "sub", t: n, v })); }
   if (vr.length) { L.push({ k: "main", t: "הוצאות משתנות", v: sum(vr), c: "minus" }); byCat(vr).forEach(([n, v]) => L.push({ k: "sub", t: n, v })); }
   const slip = {
-    title: `תלוש ${MONTHS[view.m]} ${view.y}`, who: `${typeof USER_NAME !== "undefined" && USER_NAME ? USER_NAME + " · " : ""}${ltr(dd(f.start) + "–" + dd(f.end))}`,
+    title: `תלוש ${MONTHS[view.m]} ${view.y}`, who: `${typeof USER_NAME !== "undefined" && USER_NAME ? USER_NAME + " · " : ""}${dd(f.start)}–${dd(f.end)}`,
     stamp: left < 0 ? "במינוס" : c.isCurrent ? "בתוקף" : "סגור", neg: left < 0, lines: L, totalT: left < 0 ? "חסר" : "נשאר לך", total: Math.abs(left),
     notes: [c.goal ? `יעד החיסכון: ${fmt(c.goal)} · ${left >= c.goal ? "בדרך ליעד ✓" : "חסרים " + fmt(c.goal - left) + " ליעד"}` : "", c.isCurrent ? "התלוש מתעדכן עם כל הוצאה עד סוף החודש" : "סיכום סופי של החודש"].filter(Boolean)
   };
@@ -11972,20 +11972,14 @@ async function tourStep(dir) {
   // 1. the old text slides away
   if (!first && !tourReduce()) { tip.classList.remove("in"); tip.classList.add("out"); await tourWait(170); if (seq !== tourSeq || !tourEl) return; }
   let s = TOUR[tourI];
-  // a step whose place is not on screen (no data for it yet) is skipped, in the direction we are moving
   const vis = x => { const el = x && document.querySelector(x); return !!(el && el.getClientRects().length && !el.closest("[hidden]")); };
   if (tourRestore && !(tourRestore.keep && tourRestore.keep === s.demo)) { tourRestore(); tourRestore = null; }
   if (currentView !== (s.view || "flow")) showView(s.view || "flow");
   if (s.demo && !vis(s.t) && !(tourRestore && tourRestore.keep === s.demo)) tourRestore = s.demo(); // nothing real yet: show an example for this step
-  while (s && s.opt && !vis(s.t)) {
-    if (dir < 0 && tourHist.length) tourI = tourHist.pop(); else if (tourI < TOUR.length - 1) tourI++; else break;
-    s = TOUR[tourI];
-    if (tourRestore && !(tourRestore.keep && tourRestore.keep === s.demo)) { tourRestore(); tourRestore = null; }
-    if (s.demo && !vis(s.t) && !(tourRestore && tourRestore.keep === s.demo)) tourRestore = s.demo();
-  }
+  // every step is shown, also for something that is not on screen yet (no data for it): then the tip stands alone in the middle
   if (currentView !== (s.view || "flow")) showView(s.view || "flow");
   let el = s.t ? document.querySelector(s.t) : null; if (el && s.card) el = el.closest(".card") || el;
-  if (el && s.soft && !vis(s.t)) el = null; // not on screen yet: the tip alone, in the middle
+  if (el && (s.soft || s.opt) && !vis(s.t)) el = null; // not on screen yet: the tip alone, in the middle
   if (s.enter && el) { const undo = s.enter(el), prevR = tourRestore; if (undo) tourRestore = () => { undo(); if (prevR) prevR(); }; }
   // 2. the page moves to the place (the highlight waits, then glides there)
   const fixed = el && getComputedStyle(el.closest(".nav") || el).position === "fixed";
@@ -12223,7 +12217,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261223112500";
+const BUILD_ID = "20261223112000";
 let updToast = null;
 async function checkUpdate() {
   try {
