@@ -4967,8 +4967,8 @@ function renderWeeks(f, income, fixed, isCurrent, isFuture) {
   } else if (cur) {
     const left = cur.budget - cur.spent;
     const daysLeft = daysBetween(today, cur.e) + 1;
-    $("weekNow").innerHTML = `<div class="week-now"><div><div class="note">${left >= 0 ? "נשאר להוציא השבוע" : "חרגתם השבוע ב-"}</div><div class="left num ${left < 0 ? "neg" : ""}">${fmt(Math.abs(left))}</div></div>
-      <p class="note num">הוצאתם ${fmt(cur.spent)} מתוך ${fmt(cur.budget)} · עוד ${daysLeft} ${daysLeft === 1 ? "יום" : "ימים"}</p></div>
+    $("weekNow").innerHTML = `<div class="week-now"><div><div class="note">${left >= 0 ? "נשאר להוציא השבוע" : "חרגת השבוע ב-"}</div><div class="left num ${left < 0 ? "neg" : ""}">${fmt(Math.abs(left))}</div></div>
+      <p class="note num">הוצאת ${fmt(cur.spent)} מתוך ${fmt(cur.budget)} · עוד ${daysLeft} ${daysLeft === 1 ? "יום" : "ימים"}</p></div>
       ${meter(cur.spent, cur.budget)}`;
   } else {
     $("weekNow").innerHTML = "";
@@ -4996,8 +4996,8 @@ function renderWeekFocus(f, weeks, income, varTx) {
   if (income && !w.cur) {
     const left = w.budget - w.spent;
     $("weekNow").innerHTML = w.future ? `<p class="note" style="margin:0">השבוע הזה עוד לא התחיל. התקציב שלו: <b class="num">${fmt(w.budget)}</b></p>` :
-      `<div class="week-now"><div><div class="note">${left >= 0 ? "נשאר בשבוע הזה" : "חרגתם בשבוע הזה ב-"}</div><div class="left num ${left < 0 ? "neg" : ""}">${fmt(Math.abs(left))}</div></div>
-      <p class="note num">הוצאתם ${fmt(w.spent)} מתוך ${fmt(w.budget)}</p></div>${meter(w.spent, w.budget)}`;
+      `<div class="week-now"><div><div class="note">${left >= 0 ? "נשאר בשבוע הזה" : "חרגת בשבוע הזה ב-"}</div><div class="left num ${left < 0 ? "neg" : ""}">${fmt(Math.abs(left))}</div></div>
+      <p class="note num">הוצאת ${fmt(w.spent)} מתוך ${fmt(w.budget)}</p></div>${meter(w.spent, w.budget)}`;
   }
   // a bar a day
   const days = []; for (let d = new Date(w.s); d <= w.e; d = addDays(d, 1)) days.push(new Date(d));
@@ -5412,7 +5412,7 @@ function recapWeek() {
   const vals = []; for (let x = new Date(a); x <= b; x.setDate(x.getDate() + 1)) vals.push({ label: WEEKDAYS[x.getDay()], v: days.get(iso(x)) || 0, tick: true });
   const mx = Math.max(...vals.map(v => v.v)); vals.forEach(v => { if (v.v === mx && mx > 0) v.hi = true; });
   const tiles = [
-    { type: "hero", k: "יצא בשבוע שעבר", v: Math.round(total), sub: `${buys.length} רכישות · ${dd(a)}–${dd(b)}` },
+    { type: "hero", k: "יצא בשבוע שעבר", v: Math.round(total), sub: `${buys.length} רכישות · ${ltr(dd(a) + "–" + dd(b))}` },
     ptotal > 0 ? { e: d > 0 ? "📈" : "📉", k: "לעומת השבוע שלפניו", v: `${d > 0 ? "▲" : "▼"} ${fmt(Math.abs(d))}`, tone: rcTone(d), sub: `${d > 0 ? "יותר" : "פחות"} מ-${fmt(ptotal)}` } : null,
     { e: "🌿", k: "ימים בלי הוצאות", v: `${7 - days.size} <small>מתוך 7</small>`, tone: days.size < 7 ? "" : "good" },
     cats.length ? { type: "bars", k: "על מה", rows: cats.slice(0, 4).map(([cat, v]) => ({ cat, v })) } : null,
@@ -6220,7 +6220,7 @@ function weekSlides() {
   const days = new Map(); wk.forEach(t => { if (!t.refund && !t.gen && !FIXED.has(t.category)) days.set(iso(t.date), (days.get(iso(t.date)) || 0) + t.amount); });
   const clean = 7 - days.size, top = [...days.entries()].sort((x, y) => y[1] - x[1])[0];
   const slides = [];
-  slides.push({ h: 262, html: `<div class="w-k">השבוע שעבר · ${dd(a)}–${dd(b)}</div><div class="w-big num">${fmt(total)}</div><div class="w-sub">יצאו ב-${buys.length} רכישות${clean > 0 ? ` · ${clean === 1 ? "יום אחד" : clean + " ימים"} בלי הוצאות משתנות` : ""}</div>` });
+  slides.push({ h: 262, html: `<div class="w-k">השבוע שעבר · ${ltr(dd(a) + "–" + dd(b))}</div><div class="w-big num">${fmt(total)}</div><div class="w-sub">יצאו ב-${buys.length} רכישות${clean > 0 ? ` · ${clean === 1 ? "יום אחד" : clean + " ימים"} בלי הוצאות משתנות` : ""}</div>` });
   slides.push({ h: hue, html: `<div class="w-ic"><svg viewBox="0 0 24 24"><path d="${ICONS[ic] || ICONS.tag}"/></svg></div><div class="w-k">הכי הרבה הלך על</div><div class="w-mid">${esc(tc)}</div><div class="w-sub num">${fmt(tv)} · ${total > 0 ? Math.round(tv / total * 100) : 0}% מהשבוע</div>` });
   const d = total - ptotal;
   slides.push({ h: d > 0 ? 8 : 152, html: `<div class="w-k">לעומת השבוע שלפניו</div><div class="w-big num">${d > 0 ? "▲" : "▼"} ${fmt(Math.abs(d))}</div><div class="w-sub">${d > 0 ? "יותר" : "פחות"} מ-${fmt(ptotal)} בשבוע של ${dd(a2)}${top ? ` · היום הכי יקר: ${WEEKDAYS[parseDate(top[0]).getDay()]} (${fmt(top[1])})` : ""}</div>` });
@@ -7003,12 +7003,12 @@ function renderCompare() {
   // one sentence on what made the difference
   const d = tB - tA, top = cats[0];
   if (!cats.length) $("cmpSum").textContent = "";
-  else if (Math.abs(d) < 1) $("cmpSum").innerHTML = `ב${nA} וב${nB} הוצאתם בדיוק אותו סכום.`;
+  else if (Math.abs(d) < 1) $("cmpSum").innerHTML = `ב${nA} וב${nB} הוצאת בדיוק אותו סכום.`;
   else {
     // the biggest change pointing the same way as the overall difference
     const drv = cats.filter(r => Math.sign(r[2] - r[1]) === Math.sign(d))[0];
     const td = drv ? drv[2] - drv[1] : 0;
-    $("cmpSum").innerHTML = `ב<b>${nB}</b> הוצאתם <b class="num">${fmt(Math.abs(d))}</b> ${d < 0 ? "פחות" : "יותר"} מאשר ב${nA}` +
+    $("cmpSum").innerHTML = `ב<b>${nB}</b> הוצאת <b class="num">${fmt(Math.abs(d))}</b> ${d < 0 ? "פחות" : "יותר"} מאשר ב${nA}` +
       (drv ? `, בעיקר ב<b>${esc(drv[0])}</b> (${td < 0 ? "פחות" : "יותר"} ${fmt(Math.abs(td))}).` : ".");
   }
 }
@@ -7951,7 +7951,7 @@ function openPayslip() {
   if (inst.length) { L.push({ k: "main", t: "תשלומים", v: sum(inst), c: "minus" }); byCat(inst).forEach(([n, v]) => L.push({ k: "sub", t: n, v })); }
   if (vr.length) { L.push({ k: "main", t: "הוצאות משתנות", v: sum(vr), c: "minus" }); byCat(vr).forEach(([n, v]) => L.push({ k: "sub", t: n, v })); }
   const slip = {
-    title: `תלוש ${MONTHS[view.m]} ${view.y}`, who: `${typeof USER_NAME !== "undefined" && USER_NAME ? USER_NAME + " · " : ""}${dd(f.start)}–${dd(f.end)}`,
+    title: `תלוש ${MONTHS[view.m]} ${view.y}`, who: `${typeof USER_NAME !== "undefined" && USER_NAME ? USER_NAME + " · " : ""}${ltr(dd(f.start) + "–" + dd(f.end))}`,
     stamp: left < 0 ? "במינוס" : c.isCurrent ? "בתוקף" : "סגור", neg: left < 0, lines: L, totalT: left < 0 ? "חסר" : "נשאר לך", total: Math.abs(left),
     notes: [c.goal ? `יעד החיסכון: ${fmt(c.goal)} · ${left >= c.goal ? "בדרך ליעד ✓" : "חסרים " + fmt(c.goal - left) + " ליעד"}` : "", c.isCurrent ? "התלוש מתעדכן עם כל הוצאה עד סוף החודש" : "סיכום סופי של החודש"].filter(Boolean)
   };
@@ -11850,7 +11850,7 @@ const TOUR = [
   { t: null, e: "👋", h: () => "ברוכים הבאים" + (USER_NAME ? ", " + esc(USER_NAME) : "") + "!", b: "iSpend עוזר לראות לאן הולך הכסף ולחסוך. סיור קצר של דקה, ואפשר לדלג בכל רגע." },
   { t: "#monthTitle", h: "מעבר בין חודשים", b: "החיצים עוברים חודש אחד. לחיצה על שם החודש פותחת את כל החודשים. כל חלון נסגר במשיכה למטה." },
   { t: "#askBox", h: "תשאלו אותי ✦", b: "שואלים בשפה רגילה: סכומים, ממוצעים, השוואה בין חודשים ואחוז מההכנסה. למשל ״כמה הוצאתי על סופר מינואר?״. ואחרי התשובה אפשר להמשיך: ״ולעומת החודש שעבר?״" },
-  { t: "#status .ring-wrap", h: "כמה נשאר החודש", b: "הקשת מתמלאת לפי מה שהוצאתם. הסימון ״צפי״ מראה איך החודש ייגמר בקצב הנוכחי. גוררים את הפס שמתחתיה כדי לראות כל יום בחודש, כמו מכונת זמן. ומתחת: כמה הוצאתם, הצפי לסוף החודש וכמה ימים נשארו." },
+  { t: "#status .ring-wrap", h: "כמה נשאר החודש", b: "הקשת מתמלאת לפי מה שהוצאת. הסימון ״צפי״ מראה איך החודש ייגמר בקצב הנוכחי. גוררים את הפס שמתחתיה כדי לראות כל יום בחודש, כמו מכונת זמן. ומתחת: כמה הוצאת, הצפי לסוף החודש וכמה ימים נשארו." },
   { t: "#todayBox", opt: true, e: "🫙", h: "הצנצנת של היום", b: "כל בוקר הצנצנת מתמלאת במה שאפשר להוציא היום, וכל הוצאה מוציאה ממנה מטבעות. מה שנשאר מתחלק על הימים הבאים. לחיצה פותחת אותה, ובתוכה התנועות של היום: לחיצה על אחת פותחת אותה לעריכה." },
   { t: "#slipBtn", opt: true, h: "התלוש של החודש", b: "כל מה שנכנס ויצא לפי קטגוריות, כמו תלוש. אפשר לשתף אותו כתמונה." },
   { t: "#fab", h: "הוספת הוצאה", b: "כאן מוסיפים הוצאה או הכנסה. לחיצה רגילה פותחת חלון, ולחיצה ארוכה מקליטה בקול." },
@@ -11862,17 +11862,16 @@ const TOUR = [
   { t: "#xMore", demo: tourAddDemo2, opt: true, h: "תשלומים, פיצול ומי חייב לי", b: "בשורה ״עוד״: 💳 קנייה בתשלומים, ✂️ פיצול לכמה קטגוריות (למשל ₪100 סופר ו-₪50 פארם, וגם כסף שנכנס), ו-👥 מי חייב לי כששילמתם גם על חברים. אפשר לפצל גם קנייה בתשלומים (כל תשלום מתחלק באותו יחס), ולסמן מי חייב לי גם על קנייה מפוצלת או בתשלומים (על המחיר המלא). אפשר כבר בהוספה, או אחר כך בעריכה." },
   { t: "#micBtn", demo: tourAddDemo, h: "הוספה בקול 🎙️", b: "אומרים במשפט אחד: ״45 שקל שווארמה במקס״, והסכום, העסק והכרטיס מתמלאים לבד." },
   { t: "#scanBtn", opt: true, demo: tourAddDemo, h: "צילום קבלה 📷", b: "מצלמים קבלה, והעסק, הסכום, התאריך והקטגוריה מתמלאים לבד. בודקים ושומרים." },
-  { t: "#cats", card: true, h: "לאן הלך הכסף", b: "עיגול לכל קטגוריה, לפי כמה הוצאתם עליה. לחיצה פותחת את כל התנועות שלה." },
-  { t: "#payCard", card: true, soft: true, e: "💳", h: "הארנק שלך", b: "כרטיס לכל אמצעי תשלום. לחיצה שולפת אותו עם הסכום המדויק, ולחיצה מחוץ לו מחזירה. ״סידור״ קובע את הסדר." },
+  { t: "#cats", card: true, h: "לאן הלך הכסף", b: "עיגול לכל קטגוריה, לפי כמה הוצאת עליה. לחיצה פותחת את הדף של הקטגוריה: כמה יצא עליה החודש, איך זה בחצי השנה האחרונה, באיזה עסקים והתנועות עצמן." },
+  { t: "#payCard", card: true, soft: true, opt: true, e: "💳", h: "הארנק שלך", b: "כרטיס לכל אמצעי תשלום. לחיצה שולפת אותו עם הסכום המדויק, ולחיצה מחוץ לו מחזירה. ״סידור״ קובע את הסדר." },
   { t: "#bankCard", card: true, soft: true, opt: true, e: "🏦", h: "העו״ש שלך", b: "מקלידים פעם אחת כמה יש בחשבון, והאתר ממשיך לבד: מה שיורד מהבנק (וגם כרטיס ⚡ דיירקט, מיד), חיוב האשראי ביום החיוב והמשכורת. רואים מראש אם החשבון ייכנס למינוס. ״איך הגעתי לסכום״ מראה את החישוב: מה הקלדת, מה נכנס ויצא מאז, חיובי האשראי והמשכורת, וכל שורה נפתחת לרשימה." },
   { t: "#funCard", opt: true, e: "🎯", h: "אתגרים ותגים", b: "הרמה שלכם עולה עם כל תג, אתגר ויום בלי הוצאות. אתגר שבועי עם כל ימי השבוע, מה אפשר לקנות במה שחסכתם, ו-17 תגים לאסוף." },
-  { t: "#flowView > .arr-open", h: "המסך שלכם", b: "המסך מתאים את עצמו אליכם: מזיזים, מסתירים ומעבירים כרטיסים בין הבית ל״חודשי״." },
-  { t: "#tabAna", h: "ניתוח", b: "כל הפירוט של החודש: למעלה לוח של החודש, כל יום צבוע לפי כמה הוצאתם בו (לחיצה על יום מראה מה היה בו), והחיובים הקבועים שעוד צפויים." },
+  { t: "#flowView > .arr-open", h: "המסך שלכם", b: "המסך מתאים את עצמו אליכם: מזיזים, מסתירים ומעבירים כרטיסים בין הבית ל״ניתוח״." },
   { t: "#navTx", h: "תנועות", b: "כל התנועות לפי ימים. אפשר לחפש, לסנן, ולבחור כמה ביחד כדי לערוך או למחוק." },
   { t: "#days .day-grp", view: "tx", demo: tourTxDemo, enter: tourLift, h: "עריכה, מחיקה וגרירה", b: "לחיצה פותחת קבלה: כמה פעמים הייתם באותו עסק החודש, וגם ↻ שוב היום, ✂️ פיצול ו-👥 מי חייב לי. החלקה הצידה: עריכה או מחיקה. לחיצה ארוכה וגרירה מעבירה ליום אחר." },
-  { t: "#tabAna", h: "ניתוח: שבוע, חודש ושנה", b: "בלשונית ״ניתוח״ יש למעלה מתג. שבוע: התקציב השבועי, כמה יצא בכל יום ומה יצא, עם חיצים לשבוע קודם. חודש: כל הפירוט של החודש, וכמה יצא בכל שבוע (שם היא תמיד נפתחת). שנה: ריבוע לכל חודש, ירוק כשנשאר כסף ואדום כשחסר. לחיצה על חודש פותחת את הסיכום שלו, ולחיצה על קטגוריה פותחת את הדף שלה." },
+  { t: "#tabAna", h: "ניתוח: שבוע, חודש ושנה", b: "למעלה יש מתג.<br><b>חודש</b> (כאן הלשונית תמיד נפתחת): לוח של החודש, כל יום צבוע לפי כמה הוצאת בו (לחיצה על יום מראה מה היה בו), כמה יצא בכל שבוע, הקטגוריות והחיובים הקבועים שעוד צפויים.<br><b>שבוע</b>: התקציב השבועי, כמה יצא בכל יום ומה יצא. החיצים עוברים לשבוע אחר.<br><b>שנה</b>: ריבוע לכל חודש, ירוק כשנשאר כסף ואדום כשחסר. לחיצה על חודש פותחת את הסיכום שלו." },
   { t: "#tabAdmin", h: "הגדרות", b: "כאן מתאימים את האתר אליכם, בקבוצות קצרות. בואו נציץ." },
-  { t: "#setMenu .set-prof", view: "admin", h: "הכרטיס שלך", b: "הסיכום שלכם, הכפתור לסיור הזה (אם תרצו לחזור עליו), וחיפוש בהגדרות." },
+  { t: "#setMenu .set-prof", view: "admin", h: "הכרטיס שלך", b: "הסיכום שלכם וחיפוש בהגדרות. הכפתור ״סיור באתר״ שליד הכותרת מפעיל את הסיור הזה שוב." },
   { t: '#setMenu [data-g="money"]', view: "admin", h: "הכסף שלי", b: "המשכורת של כל חודש, יעד החיסכון והחודשים שמופיעים באתר." },
   { t: '#setMenu [data-go="sal"]', view: "admin", h: "יום החיוב החודשי", b: "היום בחודש שבו יורד החיוב באשראי. החודש באתר מתחיל ממנו, כך שכל הוצאה נספרת בחודש של החיוב שלה. משנים ב״משכורות ומועד החיוב״." },
   { t: '#setMenu [data-g="org"]', view: "admin", h: "סידור", b: "קטגוריות (ליד כל אחת: כמה יצא עליה החודש), תקרה חודשית לכל קטגוריה, ואמצעי התשלום שלכם עם צבע לכל כרטיס. ובסוף כל חודש: ✦ תוכנית מה-AI שמציעה תקרה לכל קטגוריה. ההצעה נשמרת, אפשר לשנות אותה ולהחיל מתי שרוצים. יש שם גם ״אותו עסק?״ לאיחוד שמות של אותו מקום, גם כאלה שבוחרים בעצמכם ונותנים להם שם (ומשם גם לתנועות עצמן, לעריכה), ו״נמחקו לאחרונה״ להחזרת תנועות שנמחקו." },
@@ -11883,7 +11882,7 @@ const TOUR = [
   { t: '#setMenu [data-act="privacy"]', view: "admin", opt: true, h: "מצב פרטיות 🙈", b: "מטשטש את כל הסכומים באתר, כשמראים את הטלפון למישהו או מצלמים מסך. לחיצה נוספת מחזירה." },
   { t: '#setMenu [data-act="xlsx"]', view: "admin", h: "הורדה לאקסל", b: "כל התנועות והסיכומים בקובץ אקסל אחד, לשמירה או לשיתוף." },
   { t: '#setMenu [data-act="remind"]', view: "admin", opt: true, h: "תזכורת 🔔", b: "התראה בשעה שתבחרו, רק בימים שלא הוספתם כלום, כדי שלא תשכחו." },
-  { t: '#setMenu [data-act="weekly"]', view: "admin", opt: true, h: "סיכום שבועי 📊", b: "ביום ראשון בבוקר: כמה הוצאתם בשבוע שעבר ועל מה, בהתראה אחת." },
+  { t: '#setMenu [data-act="weekly"]', view: "admin", opt: true, h: "סיכום שבועי 📊", b: "ביום ראשון בבוקר: כמה הוצאת בשבוע שעבר ועל מה, בהתראה אחת." },
   { t: '#setMenu [data-g="danger"]', view: "admin", h: "אזור זהירות", b: "התנתקות ומחיקת החשבון. כל פעולה כאן מבקשת אישור קודם." },
   { t: null, e: "👆", h: "עוד כמה טריקים", b: "החלקה הצידה מעבירה בין המסכים, ומשיכה למטה בראש העמוד מרעננת את הנתונים." },
   { t: null, e: "🚀", h: "מתחילים!", b: "הצעד הראשון: להכניס את המשכורת של החודש. משם הכול מתחיל להתחבר.", last: true }
@@ -12224,7 +12223,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261223111500";
+const BUILD_ID = "20261223112500";
 let updToast = null;
 async function checkUpdate() {
   try {
