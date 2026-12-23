@@ -2508,10 +2508,13 @@ html.v3 #anaView.rs-week #weekCard .fold-btn, #weekMore .fold-btn { display: non
 .wk-days i { width: 100%; max-width: 34px; border-radius: 8px; background: var(--brand); }
 .wk-days em { font-style: normal; font-size: .72rem; color: var(--ink); font-weight: 600; min-height: 1em; }
 .wk-days .hi i { background: #e0663a; }
+.wk-days .zero i { background: color-mix(in srgb, var(--ink) 16%, transparent); }
 .wk-days .fut i { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .wk-days .td span { color: var(--ink); font-weight: 700; }
 .wk-tx .wt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
 .wk-tx .wt:first-child { border-top: 0; }
+.wk-tx .wt { cursor: pointer; }
+html.v3 .nav .fab::after { display: none; }
 .wk-tx .n { display: flex; flex-direction: column; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wk-tx .n small { color: var(--muted); font-weight: 400; font-size: .78rem; }
 .wk-tx .d { color: var(--muted); font-size: .85rem; }
@@ -2585,7 +2588,9 @@ html.v3 .tx .m { font-weight: 700; } html.v3 .tx .a { font-weight: 800; }
     display: flex; justify-content: space-around; align-items: center;
     background: color-mix(in srgb, var(--surface) 84%, transparent); box-shadow: 0 10px 30px rgba(30, 20, 80, .13); }
   /* the menu has a blur, so it holds the + itself: it stands just past the menu's right end */
-  html.v3 .nav > div { position: absolute; right: -78px; top: -1px; }
+  html.v3 .nav { inset-inline-start: calc(max(16px, env(safe-area-inset-right, 0px)) + 74px) !important; inset-inline-end: max(16px, env(safe-area-inset-left, 0px)) !important; }
+  html.v3 .nav > div:has(.fab), html.v3 .nav > div { position: absolute !important; inset-inline-start: -75px !important; inset-inline-end: auto !important; top: 1px !important; bottom: auto !important; height: auto !important; margin: 0 !important; }
+  html.v3 .nav .fab { width: 58px !important; height: 58px !important; border-radius: 50% !important; }
   html.v3 .nav .fab { margin: 0; width: 62px; height: 62px; border-radius: 50%; }
   html.v3 .nav button:not(.fab) { font-size: 0; gap: 0; padding: 10px 11px !important; border-radius: 24px !important; flex-direction: row; flex: none; }
   html.v3 .nav button:not(.fab)::before { display: none; }
@@ -4975,7 +4980,7 @@ function renderWeeks(f, income, fixed, isCurrent, isFuture) {
       <span class="s num">${w.future ? "" : fmt(w.spent)}</span></div>`).join("");
 }
 // "שבוע" in ניתוח: one week at a time, its days, what went out and the week before
-let wkPick = null; // {key, i}
+let wkPick = null, wkTxList = []; // {key, i}
 function kfmt(v) { v = Math.round(v); return Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1).replace(/\.0$/, "") + "K" : String(v); }
 function renderWeekFocus(f, weeks, income, varTx) {
   const key = view.y * 12 + view.m;
@@ -4991,19 +4996,20 @@ function renderWeekFocus(f, weeks, income, varTx) {
   if (income && !w.cur) {
     const left = w.budget - w.spent;
     $("weekNow").innerHTML = w.future ? `<p class="note" style="margin:0">השבוע הזה עוד לא התחיל. התקציב שלו: <b class="num">${fmt(w.budget)}</b></p>` :
-      `<div class="week-now"><div><div class="note">${left >= 0 ? "נשאר בשבוע הזה" : "חרגת בשבוע הזה ב-"}</div><div class="left num ${left < 0 ? "neg" : ""}">${fmt(Math.abs(left))}</div></div>
-      <p class="note num">הוצאת ${fmt(w.spent)} מתוך ${fmt(w.budget)}</p></div>${meter(w.spent, w.budget)}`;
+      `<div class="week-now"><div><div class="note">${left >= 0 ? "נשאר בשבוע הזה" : "חרגתם בשבוע הזה ב-"}</div><div class="left num ${left < 0 ? "neg" : ""}">${fmt(Math.abs(left))}</div></div>
+      <p class="note num">הוצאתם ${fmt(w.spent)} מתוך ${fmt(w.budget)}</p></div>${meter(w.spent, w.budget)}`;
   }
   // a bar a day
   const days = []; for (let d = new Date(w.s); d <= w.e; d = addDays(d, 1)) days.push(new Date(d));
   const per = days.map(d => varTx.filter(t => t.date.getTime() === d.getTime() || (t.date >= d && t.date < addDays(d, 1))).reduce((a, t) => a + val(t), 0));
   const mx = Math.max(1, ...per), dayBudget = income ? w.budget / w.days : 0;
   $("wkDays").innerHTML = days.map((d, k) => { const fut = d > today, v = Math.max(0, per[k]), isT = d.getTime() === today.getTime();
-    return `<div class="${fut ? "fut" : ""} ${isT ? "td" : ""} ${dayBudget && v > dayBudget ? "hi" : ""}"><em class="num">${!fut && v >= 1 ? kfmt(v) : ""}</em><i style="height:${fut || v < 1 ? 4 : Math.max(8, v / mx * 100)}%"></i><span>${"אבגדהוש"[d.getDay()]}׳</span></div>`; }).join("");
+    return `<div class="${fut ? "fut" : v < 1 ? "zero" : ""} ${isT ? "td" : ""} ${dayBudget && v > dayBudget ? "hi" : ""}"><em class="num">${!fut && v >= 1 ? kfmt(v) : ""}</em><i style="height:${fut || v < 1 ? 4 : Math.max(8, v / mx * 100)}%"></i><span>${"אבגדהוש"[d.getDay()]}׳</span></div>`; }).join("");
   // what went out, newest first
   const tx = varTx.filter(t => t.date >= w.s && t.date <= w.e).sort((a, b) => b.date - a.date || b.order - a.order);
   $("wkTxSum").textContent = tx.length ? fmtA(tx.reduce((a, t) => a + val(t), 0)) : "";
-  $("wkTx").innerHTML = tx.length ? tx.slice(0, 30).map(t => `<div class="wt">${catIcon(t.category, true)}<span class="n">${esc(t.merchant || t.category)}<small>${esc(t.category)}</small></span><span class="d">${"אבגדהוש"[t.date.getDay()]}׳</span><span class="a num">${t.refund ? ltr("+" + fmtA(t.amount)) : fmtA(t.amount)}</span></div>`).join("") + (tx.length > 30 ? `<p class="note">ועוד ${tx.length - 30}</p>` : "")
+  wkTxList = tx;
+  $("wkTx").innerHTML = tx.length ? tx.slice(0, 30).map((t, j) => `<div class="wt" role="button" tabindex="0" data-wt="${j}" aria-label="${esc(t.merchant || t.category)}, ${fmtA(t.amount)}, לעריכה">${catIcon(t.category, true)}<span class="n">${esc(t.merchant || t.category)}<small>${esc(t.category)}</small></span><span class="d">${"אבגדהוש"[t.date.getDay()]}׳</span><span class="a num">${t.refund ? ltr("+" + fmtA(t.amount)) : fmtA(t.amount)}</span></div>`).join("") + (tx.length > 30 ? `<p class="note">ועוד ${tx.length - 30}</p>` : "")
     : `<p class="note" style="margin:0">${w.future ? "השבוע הזה עוד לא התחיל." : "לא יצאו הוצאות משתנות בשבוע הזה."}</p>`;
   // against the week before, at the same point of the week
   const ps = addDays(w.s, -7), upto = w.cur ? daysBetween(w.s, today) : w.days - 1, pe = addDays(ps, Math.min(6, upto));
@@ -5012,6 +5018,7 @@ function renderWeekFocus(f, weeks, income, varTx) {
   $("wkCmp").innerHTML = w.future || (Math.abs(prev) < 1 && Math.abs(w.spent) < 1) ? "" : `שבוע קודם${w.cur ? " עד אותו יום" : ""}: <b class="num">${fmt(prev)}</b> · ${Math.abs(d) < 1 ? "בדיוק אותו דבר" : `${w.cur ? "השבוע" : "בשבוע הזה"} <b class="num ${d > 0 ? "up" : "down"}">${fmt(Math.abs(d))}</b> ${d > 0 ? "יותר" : "פחות"}`}`;
 }
 document.addEventListener("click", e => {
+  const wt = e.target.closest("[data-wt]"); if (wt && wkTxList[+wt.dataset.wt]) { openEdit(wkTxList[+wt.dataset.wt]); return; }
   const s = e.target.closest("[data-wstep]"); if (s && wkPick) { wkPick.i = Math.max(0, wkPick.i + +s.dataset.wstep); try { render(); } catch (x) {} return; }
   const r = e.target.closest("#anaView.rs-month .wk[data-wi]"); if (r && wkPick) { wkPick.i = +r.dataset.wi; rangeMode = "week"; showView("ana"); }
 });
@@ -5617,7 +5624,7 @@ function renderCal(f, isCurrent) {
   const vals = [...by.values()].filter(v => v > 0).sort((a, b) => a - b), q = p => vals.length ? vals[Math.min(vals.length - 1, Math.floor(vals.length * p))] : 0;
   const cuts = [q(.3), q(.6), q(.85)], lvl = v => v <= 0 ? 0 : v <= cuts[0] ? 1 : v <= cuts[1] ? 2 : v <= cuts[2] ? 3 : 4;
   const days = []; for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) { const k = iso(d); days.push({ k, d: new Date(d), v: by.get(k) || 0, fut: d > today }); }
-  const free = days.filter(x => !x.fut && x.v <= 0).length;
+  const free = days.filter(x => !x.fut && x.v <= 0 && x.d.getTime() !== today.getTime()).length;
   $("calSide").textContent = free ? nDays(free) + " בלי הוצאות" : "";
   const income = (isCurrent && vibeCtx && vibeCtx.incomeExpected) || f.income || 0;
   dialCtx = { days, lvl, income, isCurrent };
@@ -5647,7 +5654,7 @@ function drawDial() {
     $("calGrid").innerHTML = wd.map(w => `<span class="wd" aria-hidden="true">${w}</span>`).join("") + "<span></span>".repeat(first)
       + c.days.map((x, i) => { const L = x.fut ? 0 : c.lvl(x.v), isT = c.isCurrent && i === todayI;
         return `<button type="button" data-cg="${x.k}" class="${x.fut ? "fut" : "l" + L}${x.v <= 0 && !x.fut ? " z" : ""}${isT ? " td" : ""}${i === selI ? " sel" : ""}" style="${x.fut || isT ? "" : `background:var(--dial-${L})`}"
-          aria-label="${x.d.getDate()} ב${MONTHS[x.d.getMonth()]}: ${x.fut ? "עוד לא הגיע" : x.v > 0 ? fmt(Math.round(x.v)) : "בלי הוצאות"}"><span class="n">${x.d.getDate() === 1 && i > 0 ? "1." + (x.d.getMonth() + 1) : x.d.getDate()}</span><span class="v">${x.fut ? "" : x.v > 0 ? short(x.v) : "✓"}</span></button>`; }).join(""); }
+          aria-label="${x.d.getDate()} ב${MONTHS[x.d.getMonth()]}: ${x.fut ? "עוד לא הגיע" : x.v > 0 ? fmt(Math.round(x.v)) : "בלי הוצאות"}"><span class="n">${x.d.getDate() === 1 && i > 0 ? "1." + (x.d.getMonth() + 1) : x.d.getDate()}</span><span class="v">${x.fut ? "" : x.v > 0 ? short(x.v) : isT ? "" : "✓"}</span></button>`; }).join(""); }
   const sel = c.days[selI], dv = $("dialV");
   if (!sel) { $("dialD").textContent = "בחרו יום"; dv.textContent = ""; }
   else { $("dialD").textContent = `יום ${WEEKDAYS[sel.d.getDay()]}, ${sel.d.getDate()}.${sel.d.getMonth() + 1}`;
@@ -5663,7 +5670,7 @@ function drawCalDay() {
   const d = parseDate(calSel), list = tx.filter(t => iso(t.date) === calSel).sort((a, b) => b.order - a.order);
   const sum = list.filter(t => !t.income).reduce((s, t) => s + (t.refund ? -t.amount : t.amount), 0);
   box.innerHTML = `<div class="day-head"><span class="dl"><b>יום ${WEEKDAYS[d.getDay()]}, ${d.getDate()} ב${MONTHS[d.getMonth()]}${d.getFullYear() !== today.getFullYear() ? " " + d.getFullYear() : ""}</b></span><span class="num">${list.length ? fmtAX(sum) : ""}</span></div>` +
-    (list.length ? `<div class="days">${list.map(t => txRowHtml(t, false)).join("")}</div>` : `<p class="inst-empty">יום שלם בלי הוצאות 🎉</p>`);
+    (list.length ? `<div class="days">${list.map(t => txRowHtml(t, false)).join("")}</div>` : `<p class="inst-empty">${d.getTime() === today.getTime() ? "עוד לא יצאו הוצאות היום" : d > today ? "היום הזה עוד לא הגיע" : "יום שלם בלי הוצאות 🎉"}</p>`);
   box.hidden = false;
 }
 { const dial = $("calDial"); let drag = false;
@@ -12217,7 +12224,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261223010500";
+const BUILD_ID = "20261223111500";
 let updToast = null;
 async function checkUpdate() {
   try {
