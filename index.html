@@ -2596,6 +2596,50 @@ html.v3 .tx .m { font-weight: 700; } html.v3 .tx .a { font-weight: 800; }
   html.v3 .nav button:not(.fab)::before { display: none; }
   html.v3 .nav button[aria-pressed="true"]:not(.fab) { font-size: .76rem; gap: 6px; background: var(--brand); color: #fff; padding: 9px 14px !important; }
 }
+
+#subsBg.cpage { background: var(--v3bg, var(--bg)); align-items: stretch; }
+#subsBg .sheet { max-height: none !important; height: 100%; max-width: 640px; border-radius: 0 !important; background: var(--v3bg, var(--bg)); padding-top: calc(env(safe-area-inset-top, 0px) + 14px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); box-shadow: none; }
+#subsBg .sheet::before { display: none; }
+#subsBg .sheet > h3 { font-size: 1.35rem; }
+.sb-card { background: var(--v3card, var(--surface)); border-radius: 22px; padding: 16px; margin-top: 12px; box-shadow: 0 2px 10px color-mix(in srgb, var(--ink) 5%, transparent); }
+.sb-card h4 { margin: 0 0 4px; font-size: 1.02rem; }
+.sb-big { font-size: 2.1rem; font-weight: 800; line-height: 1.15; }
+.sb-row { border-top: 1px solid var(--line); background: none; border-radius: 0; box-shadow: none; margin: 0; padding: 0; }
+.sb-row > summary { padding: 11px 0 !important; font-weight: inherit; }
+.sb-row > summary::after, .sb-row[open] > summary::after { content: none !important; }
+#subsBg .sheet::after { display: none; }
+.sheet-bg.cpage .sheet-grab { display: none; }
+.sb-card h4 + .sb-row { border-top: 0; }
+.sb-row summary { list-style: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 11px 0; cursor: pointer; }
+.sb-row summary::-webkit-details-marker { display: none; }
+.sb-row .n { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-weight: 600; min-width: 0; }
+.sb-row .n small { flex-basis: 100%; color: var(--muted); font-weight: 400; font-size: .8rem; }
+.sb-row .a { font-weight: 700; }
+.sb-pill { font-size: .72rem; font-weight: 700; border-radius: 7px; padding: 1px 7px; }
+.sb-pill.up { background: color-mix(in srgb, #e0663a 16%, transparent); color: var(--bad); }
+.sb-pill.down { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
+.sb-more { padding: 0 0 12px 0; }
+.sb-h { margin: 0 0 4px; color: var(--muted); font-size: .8rem; }
+.sb-more ul { list-style: none; margin: 0; padding: 0; }
+.sb-more li { display: flex; justify-content: space-between; padding: 4px 0; font-size: .9rem; color: var(--muted); }
+.sb-more li b { color: var(--ink); font-weight: 600; }
+.sb-hide { margin-top: 8px; background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 10px; padding: 7px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
+.sb-foot { text-align: center; margin-top: 14px; }
+.subs-card { cursor: pointer; }
+.subs-card h2 { margin-bottom: 4px; }
+.subs-card p { margin: 0; color: var(--muted); }
+.subs-card p b { color: var(--ink); }
+.sus-box { margin: 0 0 12px; display: grid; gap: 10px; }
+.sus { position: relative; border-radius: 22px; padding: 14px 16px; background: color-mix(in srgb, #e0663a 9%, var(--surface)); border: 1.5px solid color-mix(in srgb, #e0663a 40%, transparent); }
+.sus.high { background: color-mix(in srgb, #d9a400 10%, var(--surface)); border-color: color-mix(in srgb, #d9a400 45%, transparent); }
+.sus h4 { margin: 0 0 4px; font-size: 1rem; color: var(--bad); padding-inline-end: 30px; }
+.sus.high h4 { color: color-mix(in srgb, #8a5a00 80%, var(--ink)); }
+.sus p { margin: 0; font-size: .93rem; }
+.sus .x { position: absolute; top: 10px; inset-inline-end: 10px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--muted); cursor: pointer; }
+.sus-b { display: flex; gap: 8px; margin-top: 12px; }
+.sus-b button { flex: 1; min-height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; }
+.sus-b button.p { background: var(--brand); color: #fff; border: 0; }
+.sus-b button.p.sure { background: var(--bad); }
 </style>
 <style>
 html { color-scheme: light dark; }
@@ -3131,6 +3175,8 @@ function makeSupaAdapter(uid) {
     </div>
   </section>
 
+  <div class="sus-box" id="susBox" hidden aria-live="polite"></div>
+
   <button class="wrapped-pill" id="wrappedPill" hidden></button>
 
   <form class="ask" id="askBox" role="search" aria-label="שאלה על הכסף שלך" autocomplete="off">
@@ -3234,6 +3280,10 @@ function makeSupaAdapter(uid) {
   <section class="card" id="payCard" data-k="pay">
     <h2>הארנק שלך <span class="side num" id="payTotal"></span><button type="button" class="wl-ord" id="wlOrd" hidden aria-label="סידור הכרטיסים">סידור</button><button type="button" class="wl-all" id="wlAll" hidden><span aria-hidden="true">›</span> כל הכרטיסים</button></h2>
     <div class="cats" id="payMethods"></div>
+  </section>
+  <section class="card subs-card" id="subsCard" hidden role="button" tabindex="0" aria-label="מנויים">
+    <h2>מנויים <span class="side" aria-hidden="true">‹</span></h2>
+    <p id="subsLine"></p>
   </section>
   <button type="button" class="arr-open" data-arrange>עריכת המסך</button>
   </div>
@@ -3476,6 +3526,13 @@ function makeSupaAdapter(uid) {
   <button class="w-nav w-prev" id="wPrev" aria-label="הקודם"></button>
 </div>
 
+<div class="sheet-bg cpage" id="subsBg" hidden dir="rtl" lang="he">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="subsTitle">
+    <h3><span id="subsTitle">מנויים</span><button type="button" class="x" id="closeSubs" aria-label="סגירה">✕</button></h3>
+    <p class="ci-sub" style="margin-top:0">חיובים שחוזרים כל חודש מאותו עסק. האתר מזהה אותם לבד.</p>
+    <div id="subsBody"></div>
+  </div>
+</div>
 <div class="sheet-bg" id="catSheetBg" hidden dir="rtl" lang="he">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="catSheetTitle">
     <h3><span class="cs-head" id="catSheetTitle"></span><button type="button" class="x" id="closeCatSheet" aria-label="סגירה">✕</button></h3>
@@ -8675,6 +8732,7 @@ boot();
     unlink: "M10 14l-1 1a3 3 0 01-4-4l2-2 M14 10l1-1a3 3 0 014 4l-2 2 M4 4l16 16",
     trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13",
     eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 15a3 3 0 100-6 3 3 0 000 6z",
+    repeat: "M17 2l3 3-3 3 M4 11V9a4 4 0 014-4h12 M7 22l-3-3 3-3 M20 13v2a4 4 0 01-4 4H4",
     xls: "M5 3h10l4 4v14H5z M8 11l5 6 M13 11l-5 6 M15 3v4h4"
   };
   const ico = (k, h) => `<span class="set-ic" style="--h:${h}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SI[k]}"/></svg></span>`;
@@ -8736,6 +8794,7 @@ boot();
     <div class="set-grp" data-g="money">
       <button type="button" class="set-row" data-go="sal">${ico("money", 150)}<span class="set-rt"><b>משכורות ומועד החיוב</b><small data-s="sal"></small></span><span class="set-chev" aria-hidden="true">‹</span></button>
       <button type="button" class="set-row" data-go="months">${ico("grid", 200)}<span class="set-rt"><b>חודשים</b><small data-s="months"></small></span><span class="set-chev" aria-hidden="true">‹</span></button>
+      <button type="button" class="set-row" data-act="subs">${ico("repeat", 30)}<span class="set-rt"><b>מנויים</b><small>חיובים שחוזרים כל חודש, כמה הם עולים ומה התייקר</small></span><span class="set-chev" aria-hidden="true">‹</span></button>
       <button type="button" class="set-row" data-act="owe">${ico("users", 150)}<span class="set-rt"><b>מי חייב לי</b><small>מי שילם לך פחות ממה שהוא חייב, ותזכורת בוואטסאפ</small></span><span class="set-chev" aria-hidden="true">‹</span></button>
     </div>
     <div class="set-gh">סידור</div>
@@ -8809,6 +8868,7 @@ boot();
     if (r.dataset.act === "privacy") { setPrivacy(!privacyOn()); return; }
     if (r.dataset.act === "look") { openLook(); return; }
     if (r.dataset.act === "owe") { openOweList(); return; }
+    if (r.dataset.act === "subs") { openSubs(); return; }
     if (r.dataset.act === "bin") { openBin(); return; }
     if (r.dataset.act === "merge") { openMerge(); return; }
     if (r.dataset.act === "arrange") { showView("flow"); scrollTo(0, 0); setTimeout(() => { try { startArrange(); } catch (e) {} }, 350); return; }
@@ -11863,6 +11923,7 @@ const TOUR = [
   { t: "#micBtn", demo: tourAddDemo, h: "הוספה בקול 🎙️", b: "אומרים במשפט אחד: ״45 שקל שווארמה במקס״, והסכום, העסק והכרטיס מתמלאים לבד." },
   { t: "#scanBtn", opt: true, demo: tourAddDemo, h: "צילום קבלה 📷", b: "מצלמים קבלה, והעסק, הסכום, התאריך והקטגוריה מתמלאים לבד. בודקים ושומרים." },
   { t: "#cats", card: true, h: "לאן הלך הכסף", b: "עיגול לכל קטגוריה, לפי כמה הוצאת עליה. לחיצה פותחת את הדף של הקטגוריה: כמה יצא עליה החודש, איך זה בחצי השנה האחרונה, באיזה עסקים והתנועות עצמן." },
+  { t: "#susBox", opt: true, e: "⚠️", h: "חיוב חשוד", b: "כשמשהו נראה לא תקין, מופיע כאן כרטיס: אותו עסק ואותו סכום פעמיים תוך יומיים (אולי חויבת פעמיים), או חיוב גבוה בהרבה ממה שבדרך כלל יוצא אצל אותו עסק. ״זה בסדר״ מעלים אותו, ומחיוב כפול אפשר למחוק אחד." },
   { t: "#payCard", card: true, soft: true, opt: true, e: "💳", h: "הארנק שלך", b: "כרטיס לכל אמצעי תשלום. לחיצה שולפת אותו עם הסכום המדויק, ולחיצה מחוץ לו מחזירה. ״סידור״ קובע את הסדר." },
   { t: "#bankCard", card: true, soft: true, opt: true, e: "🏦", h: "העו״ש שלך", b: "מקלידים פעם אחת כמה יש בחשבון, והאתר ממשיך לבד: מה שיורד מהבנק (וגם כרטיס ⚡ דיירקט, מיד), חיוב האשראי ביום החיוב והמשכורת. רואים מראש אם החשבון ייכנס למינוס. ״איך הגעתי לסכום״ מראה את החישוב: מה הקלדת, מה נכנס ויצא מאז, חיובי האשראי והמשכורת, וכל שורה נפתחת לרשימה." },
   { t: "#funCard", opt: true, e: "🎯", h: "אתגרים ותגים", b: "הרמה שלכם עולה עם כל תג, אתגר ויום בלי הוצאות. אתגר שבועי עם כל ימי השבוע, מה אפשר לקנות במה שחסכתם, ו-17 תגים לאסוף." },
@@ -11877,6 +11938,7 @@ const TOUR = [
   { t: '#setMenu [data-g="org"]', view: "admin", h: "סידור", b: "קטגוריות (ליד כל אחת: כמה יצא עליה החודש), תקרה חודשית לכל קטגוריה, ואמצעי התשלום שלכם עם צבע לכל כרטיס. ובסוף כל חודש: ✦ תוכנית מה-AI שמציעה תקרה לכל קטגוריה. ההצעה נשמרת, אפשר לשנות אותה ולהחיל מתי שרוצים. יש שם גם ״אותו עסק?״ לאיחוד שמות של אותו מקום, גם כאלה שבוחרים בעצמכם ונותנים להם שם (ומשם גם לתנועות עצמן, לעריכה), ו״נמחקו לאחרונה״ להחזרת תנועות שנמחקו." },
   { t: '#setMenu [data-g="links"]', view: "admin", opt: true, enter: tourMarkPay, h: "חיבורים", b: "כדי שתשלומי <b>Apple Pay</b> ייכנסו לבד, צריך להגדיר אותו <b>פעם אחת</b> (דקה, עם סרטון הדרכה). כאן גם סיווג עסקים חכם וייבוא מקבצי הבנק." },
   { t: '#setMenu [data-act="look"]', view: "admin", opt: true, h: "צבע וגודל טקסט 🎨", b: "בוחרים צבע ראשי לאתר, וטקסט רגיל, גדול או ענק. נשמר במכשיר הזה." },
+  { t: '#setMenu [data-act="subs"]', view: "admin", opt: true, h: "מנויים 🔁", b: "האתר מזהה לבד חיובים שחוזרים כל חודש מאותו עסק (נטפליקס, הסלולר, חדר כושר): כמה הם עולים בחודש ובשנה, באיזה יום כל אחד יורד, ומה התייקר. אותו מסך נפתח גם מכרטיס ״מנויים״ שבלשונית ״ניתוח״." },
   { t: '#setMenu [data-act="owe"]', view: "admin", opt: true, h: "מי חייב לי 👥", b: "כל מי שחייב לכם במקום אחד, כל חוב בכרטיס משלו (גם כשזה אותו אדם): על מה וכמה, תזכורת בוואטסאפ בלחיצה, ו״קיבלתי ✓״ כשהחזיר (נוספת תנועת החזר). על קנייה מפוצלת בוחרים אם חייבים לכם על כולה (ההחזר מתחלק לפי הפיצול) או על חלק אחד. החזיר סכום אחר? לוחצים על הסכום ✎ ומקלידים כמה קיבלתם. שילמתם על מישהו את הכול? בוחרים ״הכול עליהם״. חשבון שמתחלקים בו כל חודש? ״🔁 כל חודש״ רושם את החוב לבד." },
   { t: '#setMenu [data-act="arrange"]', view: "admin", opt: true, h: "התאמת מסך הבית 🧩", b: "משנים את סדר הכרטיסים במסך הבית, ומסתירים את מה שלא צריך." },
   { t: '#setMenu [data-act="privacy"]', view: "admin", opt: true, h: "מצב פרטיות 🙈", b: "מטשטש את כל הסכומים באתר, כשמראים את הטלפון למישהו או מצלמים מסך. לחיצה נוספת מחזירה." },
@@ -12217,7 +12279,7 @@ window.ispendLearn = async function (raw, name, cat) {
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
 })();
 /* a newer version on the server: reload by itself when nothing is open, otherwise offer it */
-const BUILD_ID = "20261223112000";
+const BUILD_ID = "20261223192000";
 let updToast = null;
 async function checkUpdate() {
   try {
@@ -12234,6 +12296,112 @@ async function checkUpdate() {
 }
 setTimeout(checkUpdate, 4000); setInterval(checkUpdate, 5 * 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+
+// ===== מנויים: charges that come back every month from the same business =====
+const SUB_SKIP = /שכר דירה|משכנתא|ארנונה|ועד בית|הכנסה|חיסכון|העברה|משכורת/;
+function normM(s) { return String(s || "").toLowerCase().replace(/[\d#*.,\-_/\\"'׳״]+/g, " ").replace(/\s+/g, " ").trim(); }
+function subsHidden() { try { return new Set(JSON.parse(localStorage.getItem("subsHide") || "[]")); } catch (e) { return new Set(); } }
+function findSubs() {
+  const from = addDays(today, -400), g = new Map(), hide = subsHidden(), mk = d => d.getFullYear() * 12 + d.getMonth();
+  for (const t of txAll) {
+    if (t.income || t.refund || t.inst || t.splitOf || t.date < from || t.date > today || t.amount < 3 || t.amount > 1500 || SUB_SKIP.test(t.category || "")) continue;
+    const k = normM(t.merchant); if (!k || hide.has(k)) continue;
+    if (!g.has(k)) g.set(k, []); g.get(k).push(t);
+  }
+  const out = [];
+  for (const [k, list] of g) {
+    list.sort((a, b) => a.date - b.date);
+    const ms = [...new Set(list.map(t => mk(t.date)))].sort((a, b) => a - b);
+    const subCat = list.some(t => t.category === "מנוי חודשי");
+    if (ms.length < (subCat ? 2 : 3) || list.length > ms.length * 1.3) continue;
+    if (ms.length / (ms[ms.length - 1] - ms[0] + 1) < .6) continue; // most months in a row
+    const per = ms.map(m => list.filter(t => mk(t.date) === m).pop()), recent = per.slice(-4).map(t => t.amount);
+    if (Math.max(...recent) / Math.min(...recent) > 1.35) continue; // about the same price each time
+    const last = per[per.length - 1], prev = per[per.length - 2], ago = daysBetween(last.date, today);
+    if (ago > 200) continue;
+    out.push({ k, name: last.merchant, cat: last.category, amount: last.amount, prev: prev ? prev.amount : null, day: last.date.getDate(), last, per, active: ago <= 45, months: ms.length });
+  }
+  return out.sort((a, b) => b.amount - a.amount);
+}
+function subsRow(s) {
+  const d = s.prev == null ? 0 : Math.round((s.amount - s.prev) * 100) / 100;
+  const pill = s.active && Math.abs(d) >= 1 ? `<span class="sb-pill ${d > 0 ? "up" : "down"}">${d > 0 ? "עלה" : "ירד"} ${fmtA(Math.abs(d))}</span>` : "";
+  const hist = s.per.slice(-6).reverse().map(t => `<li><span class="num">${dd(t.date)}.${String(t.date.getFullYear()).slice(2)}</span><b class="num">${fmtA(t.amount)}</b></li>`).join("");
+  return `<details class="sb-row"><summary>${catIcon(s.cat, true)}<span class="n">${esc(s.name)}${pill}<small>${s.active ? `יורד בערך ב-${s.day} לחודש · ${esc(s.cat)}` : `חיוב אחרון: ${MONTHS[s.last.date.getMonth()]} ${s.last.date.getFullYear()}`}</small></span><span class="a num">${fmtA(s.amount)}</span></summary>
+    <div class="sb-more"><p class="sb-h">החיובים האחרונים</p><ul>${hist}</ul><button type="button" class="sb-hide" data-subhide="${esc(s.k)}">זה לא מנוי, להסתיר</button></div></details>`;
+}
+function renderSubs() {
+  const subs = findSubs(), act = subs.filter(s => s.active), gone = subs.filter(s => !s.active), tot = act.reduce((a, s) => a + s.amount, 0);
+  $("subsBody").innerHTML = !subs.length ? `<div class="sb-card"><p class="note" style="margin:0">עוד לא זוהו מנויים. מנוי מופיע כאן אחרי שאותו עסק חייב אותך 3 חודשים ברצף, בערך באותו סכום (או חודשיים, אם התנועה בקטגוריה ״מנוי חודשי״).</p></div>` :
+    `<div class="sb-card sb-top"><div class="note">בחודש</div><div class="sb-big num">${fmt(tot)}</div><div class="note num">${fmt(tot * 12)} בשנה · ${nOf(act.length, "מנוי אחד", "מנויים")}</div></div>
+    ${act.length ? `<div class="sb-card"><h4>מנויים פעילים</h4>${act.map(subsRow).join("")}</div>` : ""}
+    ${gone.length ? `<div class="sb-card"><h4>הפסיקו להופיע</h4>${gone.map(subsRow).join("")}</div>` : ""}
+    <p class="note sb-foot">לחיצה על מנוי מראה את החיובים האחרונים שלו.</p>`;
+}
+function openSubs() { renderSubs(); $("subsBg").hidden = false; $("subsBg").querySelector(".sheet").scrollTop = 0; }
+function closeSubs() { $("subsBg").hidden = true; }
+$("closeSubs").onclick = closeSubs;
+$("subsBg").addEventListener("click", e => {
+  if (e.target === $("subsBg")) { closeSubs(); return; }
+  const h = e.target.closest("[data-subhide]"); if (!h) return;
+  const s = subsHidden(); s.add(h.dataset.subhide); try { localStorage.setItem("subsHide", JSON.stringify([...s])); } catch (x) {}
+  renderSubs(); renderSubsCard();
+});
+function renderSubsCard() {
+  const c = $("subsCard"); if (!c) return;
+  const act = findSubs().filter(s => s.active), tot = act.reduce((a, s) => a + s.amount, 0);
+  c.hidden = !act.length;
+  if (act.length) $("subsLine").innerHTML = `<b class="num">${fmt(tot)}</b> בחודש · ${nOf(act.length, "מנוי אחד", "מנויים")}`;
+}
+$("subsCard").addEventListener("click", openSubs);
+
+// ===== a charge that looks wrong: twice in a row, or far above the usual =====
+function susOkSet() { try { return new Set(JSON.parse(localStorage.getItem("susOk") || "[]")); } catch (e) { return new Set(); } }
+function findSus() {
+  const ok = susOkSet(), from = addDays(today, -14), out = [], used = new Set();
+  const exp = txAll.filter(t => !t.income && !t.refund && !t.splitOf && !t.inst && t.date <= today);
+  const recent = exp.filter(t => t.date >= from).sort((a, b) => a.date - b.date || a.order - b.order);
+  for (let i = 0; i < recent.length; i++) for (let j = i + 1; j < recent.length; j++) {
+    const a = recent[i], b = recent[j];
+    if (used.has(a) || used.has(b) || a.amount < 30 || Math.abs(a.amount - b.amount) > .005 || daysBetween(a.date, b.date) > 2) continue;
+    const k = normM(a.merchant); if (!k || k !== normM(b.merchant)) continue;
+    const key = "d|" + k + "|" + a.amount + "|" + iso(b.date); if (ok.has(key)) continue;
+    used.add(a); used.add(b); out.push({ kind: "dup", key, a, b });
+  }
+  for (const t of recent) {
+    if (t.amount < 200 || used.has(t)) continue;
+    const k = normM(t.merchant); if (!k) continue;
+    const h = exp.filter(x => x !== t && x.date < t.date && x.date >= addDays(t.date, -365) && normM(x.merchant) === k).map(x => x.amount).sort((a, b) => a - b);
+    if (h.length < 3) continue;
+    const med = h[Math.floor(h.length / 2)];
+    if (t.amount < Math.max(med * 2.5, med + 150)) continue;
+    const key = "h|" + k + "|" + iso(t.date) + "|" + t.amount; if (ok.has(key)) continue;
+    out.push({ kind: "high", key, t, lo: h[0], hi: h[h.length - 1] });
+  }
+  return out.slice(0, 3);
+}
+let susList = [];
+function renderSus() {
+  const box = $("susBox"); if (!box) return;
+  const [cy, cm] = curYM(); susList = view.y === cy && view.m === cm ? findSus() : [];
+  box.hidden = !susList.length;
+  box.innerHTML = susList.map((s, i) => s.kind === "dup" ?
+    `<div class="sus dup"><button type="button" class="x" data-susok="${i}" aria-label="זה בסדר, להסתיר">✕</button><h4>ייתכן שחויבת פעמיים</h4>
+      <p>${esc(s.b.merchant)} · <b class="num">${fmtA(s.b.amount)}</b> ${s.a.date.getTime() === s.b.date.getTime() ? "פעמיים ב-" + dd(s.b.date) : "ב-" + dd(s.a.date) + " ושוב ב-" + dd(s.b.date)}.</p>
+      <div class="sus-b"><button type="button" data-susok="${i}">זה בסדר</button>${s.b.del ? `<button type="button" class="p" data-susdel="${i}">למחוק אחד</button>` : `<button type="button" class="p" data-susopen="${i}">לפתוח</button>`}</div></div>` :
+    `<div class="sus high"><button type="button" class="x" data-susok="${i}" aria-label="זה בסדר, להסתיר">✕</button><h4>חיוב גבוה מהרגיל</h4>
+      <p>${esc(s.t.merchant)} · <b class="num">${fmtA(s.t.amount)}</b> ב-${dd(s.t.date)}. בדרך כלל ${s.lo === s.hi ? fmtA(s.lo) : fmtA(s.lo) + "–" + fmtA(s.hi)}.</p>
+      <div class="sus-b"><button type="button" data-susok="${i}">זה בסדר</button><button type="button" class="p" data-susopen="${i}">לפתוח</button></div></div>`).join("");
+}
+$("susBox").addEventListener("click", async e => {
+  const okB = e.target.closest("[data-susok]"), op = e.target.closest("[data-susopen]"), del = e.target.closest("[data-susdel]");
+  if (okB) { const s = susList[+okB.dataset.susok]; if (!s) return; const set = susOkSet(); set.add(s.key); try { localStorage.setItem("susOk", JSON.stringify([...set])); } catch (x) {} renderSus(); return; }
+  if (op) { const s = susList[+op.dataset.susopen]; if (s) openEdit(s.kind === "dup" ? s.b : s.t); return; }
+  if (del) { const s = susList[+del.dataset.susdel]; if (!s) return;
+    if (!del.classList.contains("sure")) { del.classList.add("sure"); del.textContent = "בטוח? למחוק"; return; }
+    const ok = await deleteTx(txKey(s.b), del); if (!ok) { del.classList.remove("sure"); del.textContent = "למחוק אחד"; const p = del.closest(".sus").querySelector("p"); if (p && txMsgText) p.innerHTML += `<br><small>${txMsgText}</small>`; } }
+});
+{ const r0 = render; render = function () { const out = r0.apply(this, arguments); try { renderSus(); renderSubsCard(); } catch (e) { console.warn(e); } return out; }; }
 </script>
 
 </body>
